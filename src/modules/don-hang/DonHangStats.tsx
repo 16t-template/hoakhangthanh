@@ -929,9 +929,9 @@ export function DonHangStats() {
         />
         <StatCard
           label="Tổng lợi nhuận gộp"
-          value={`+${formatNumber(metrics.totalProfit)}`}
+          value={`${metrics.totalProfit > 0 ? '+' : ''}${formatNumber(metrics.totalProfit)}`}
           icon={TrendingUp}
-          colorClass="bg-emerald-500/10 text-emerald-600 border-emerald-200"
+          colorClass={metrics.totalProfit < 0 ? 'bg-rose-500/10 text-rose-600 border-rose-200' : 'bg-emerald-500/10 text-emerald-600 border-emerald-200'}
         />
         <StatCard
           label="Tỷ suất lợi nhuận"

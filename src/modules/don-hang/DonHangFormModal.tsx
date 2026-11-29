@@ -1460,8 +1460,8 @@ export function DonHangFormModal({ isOpen, onClose, orderToEdit }: Props) {
                       <td className="border border-border/70 py-2.5 px-2.5 text-right font-mono text-primary text-xs font-extrabold whitespace-nowrap">
                         {formatNumber(itemsSubtotal)}
                       </td>
-                      <td className="border border-border/70 py-2.5 px-2.5 text-right font-mono text-emerald-600 font-extrabold whitespace-nowrap">
-                        +{formatNumber(totalProfitFromItems)}
+                      <td className={`border border-border/70 py-2.5 px-2.5 text-right font-mono font-extrabold whitespace-nowrap ${totalProfitFromItems < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                        {totalProfitFromItems > 0 ? '+' : ''}{formatNumber(totalProfitFromItems)}
                       </td>
                       <td className="border border-border/70"></td>
                     </tr>
@@ -1534,7 +1534,7 @@ export function DonHangFormModal({ isOpen, onClose, orderToEdit }: Props) {
                   </div>
                   <div className="flex items-center justify-between text-muted-foreground">
                     <span>Lợi nhuận gộp từ hàng:</span>
-                    <strong className="font-mono text-emerald-600 font-bold">+{formatNumber(totalProfitFromItems)}</strong>
+                    <strong className={`font-mono font-bold ${totalProfitFromItems < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{totalProfitFromItems > 0 ? '+' : ''}{formatNumber(totalProfitFromItems)}</strong>
                   </div>
                   <div className="flex items-center justify-between text-muted-foreground border-t border-border/50 pt-1">
                     <span>Tỷ suất lợi nhuận:</span>

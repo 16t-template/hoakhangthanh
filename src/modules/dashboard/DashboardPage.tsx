@@ -322,6 +322,14 @@ export default function DashboardPage() {
     { label: 'Doanh thu', value: totals.revenue, icon: CircleDollarSign, cls: 'bg-teal-500/10 text-teal-600', sub: 'Tiền bán + cước xe − trừ hàng' },
     { label: 'Tiền nhập (giá vốn hoa đã bán)', value: totals.cost, icon: PackagePlus, cls: 'bg-sky-500/10 text-sky-600', sub: `Đơn nhập NCC: ${fmtVND(totals.purchase)} (${fmt(totals.purchaseCount)} đơn)` },
     { label: 'Lợi nhuận', value: totals.profit, icon: Coins, cls: 'bg-violet-500/10 text-violet-600', sub: `Bán − vốn − trừ hàng • ${margin.toFixed(1)}%` },
+    { label: 'Chi (Thu chi)', value: cashSummary.expense, icon: Wallet, cls: 'bg-orange-500/10 text-orange-600', sub: 'Tổng phiếu chi trong kỳ lọc' },
+    {
+      label: 'Lợi nhuận thực',
+      value: totals.profit - cashSummary.expense,
+      icon: TrendingUp,
+      cls: totals.profit - cashSummary.expense < 0 ? 'bg-rose-500/10 text-rose-600' : 'bg-emerald-500/10 text-emerald-600',
+      sub: `Lợi nhuận − Chi (Thu chi)${totals.sale > 0 ? ` • ${(((totals.profit - cashSummary.expense) / totals.sale) * 100).toFixed(1)}%` : ''}`,
+    },
   ];
 
   return (
@@ -436,7 +444,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Các ô tổng theo lọc */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-8 gap-3">
         {kpis.map((k) => (
           <div key={k.label} className="rounded-2xl border border-border bg-card p-4 shadow-sm">
             <div className="flex items-center justify-between gap-2">

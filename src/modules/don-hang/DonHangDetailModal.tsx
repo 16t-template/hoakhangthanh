@@ -336,7 +336,7 @@ export function DonHangDetailModal({ order, onClose, onEdit }: Props) {
             </span>
             {itemRights.columns.summaryProfitCost && (
               <div className="text-xs text-muted-foreground">
-                Tổng vốn nhập: <strong className="font-mono text-foreground">{formatNumber(totalCost)}</strong> • Lợi nhuận: <strong className="font-mono text-emerald-600">+{formatNumber(totalProfit)}</strong>
+                Tổng vốn nhập: <strong className="font-mono text-foreground">{formatNumber(totalCost)}</strong> • Lợi nhuận: <strong className={`font-mono ${totalProfit < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{totalProfit > 0 ? '+' : ''}{formatNumber(totalProfit)}</strong>
               </div>
             )}
           </div>
