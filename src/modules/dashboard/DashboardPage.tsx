@@ -1,5 +1,5 @@
 import dayjs from 'dayjs';
-import { useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Boxes,
@@ -570,6 +570,9 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* Lợi nhuận theo đơn (nhóm theo ngày) — chi tiết của bảng Lợi nhuận theo ngày */}
+      <OrderProfitTable orders={filteredOrders} />
+
       {/* Tổng quan nhanh */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-8 gap-3">
         {[
@@ -644,6 +647,151 @@ export default function DashboardPage() {
 
       {/* Dashboard NPP: công nợ theo từng NPP + phát sinh theo ngày / tháng */}
       <NppDebtSection range={range} nppName={nppName} search={search} groupBy={groupBy} rangeLabel={rangeLabel} />
+    </div>
+  );
+}
+
+const DAYS_PER_PAGE = 7;
+
+/** Bảng lợi nhuận từng đơn, nhóm theo ngày (mới nhất trước); mỗi nhóm có dòng tổng của ngày */
+function OrderProfitTable({ orders }: { orders: Order[] }) {
+  const [shownDays, setShownDays] = useState(DAYS_PER_PAGE);
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+
+  const groups = useMemo(() => {
+    const map = new Map<string, { day: string; rows: { o: Order; f: ReturnType<typeof saleFigures> }[] }>();
+    for (const o of orders) {
+      const day = ymd(o.orderDate);
+      if (!day) continue;
+      let g = map.get(day);
+      if (!g) {
+        g = { day, rows: [] };
+        map.set(day, g);
+      }
+      g.rows.push({ o, f: saleFigures(o) });
+    }
+    return Array.from(map.values())
+      .sort((a, b) => (a.day < b.day ? 1 : -1))
+      .map((g) => {
+        const sum = g.rows.reduce(
+          (t, { f }) => ({
+            sale: t.sale + f.sale,
+            shipping: t.shipping + f.shipping,
+            discount: t.discount + f.discount,
+            cost: t.cost + f.cost,
+            profit: t.profit + f.profit,
+          }),
+          { sale: 0, shipping: 0, discount: 0, cost: 0, profit: 0 },
+        );
+        // Đơn lãi nhiều nhất lên trước trong ngày
+        g.rows.sort((a, b) => b.f.profit - a.f.profit);
+        return { ...g, sum };
+      });
+  }, [orders]);
+
+  useEffect(() => setShownDays(DAYS_PER_PAGE), [orders]);
+
+  const visible = groups.slice(0, shownDays);
+  const toggle = (day: string) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(day)) next.delete(day);
+      else next.add(day);
+      return next;
+    });
+  const pct = (profit: number, sale: number) => (sale > 0 ? `${((profit / sale) * 100).toFixed(1)}%` : '—');
+  const profitCls = (v: number) => (v < 0 ? 'text-rose-600' : 'text-violet-600');
+
+  return (
+    <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-4 border-b border-border">
+        <div>
+          <h2 className="text-base font-semibold text-foreground">Lợi nhuận theo đơn</h2>
+          <p className="text-xs text-muted-foreground">Chi tiết từng đơn, nhóm theo ngày • bấm vào dòng ngày để thu gọn / mở</p>
+        </div>
+        <span className="text-xs text-muted-foreground">
+          {fmt(orders.length)} đơn • {fmt(groups.length)} ngày
+        </span>
+      </div>
+      <div className="overflow-auto max-h-[560px]">
+        <table className="w-full text-sm">
+          <thead className="sticky top-0 z-10 bg-muted/95 backdrop-blur text-xs text-muted-foreground">
+            <tr>
+              <th className="text-left px-3 py-2 font-semibold">Mã đơn</th>
+              <th className="text-left px-3 py-2 font-semibold">Khách hàng</th>
+              <th className="text-right px-3 py-2 font-semibold">Tiền bán</th>
+              <th className="text-right px-3 py-2 font-semibold">Cước xe</th>
+              <th className="text-right px-3 py-2 font-semibold">Trừ hàng</th>
+              <th className="text-right px-3 py-2 font-semibold">Doanh thu</th>
+              <th className="text-right px-3 py-2 font-semibold">Tiền nhập</th>
+              <th className="text-right px-3 py-2 font-semibold">Lợi nhuận</th>
+              <th className="text-right px-3 py-2 font-semibold">Tỷ suất</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visible.length === 0 && (
+              <tr>
+                <td colSpan={9} className="text-center text-muted-foreground py-10 text-sm">
+                  Không có đơn trong bộ lọc này
+                </td>
+              </tr>
+            )}
+            {visible.map((g) => {
+              const isCollapsed = collapsed.has(g.day);
+              return (
+                <Fragment key={g.day}>
+                  <tr
+                    className="bg-primary/5 border-y border-border cursor-pointer hover:bg-primary/10"
+                    onClick={() => toggle(g.day)}
+                  >
+                    <td className="px-3 py-2 font-bold text-foreground whitespace-nowrap" colSpan={2}>
+                      <span className="inline-block w-4 text-muted-foreground">{isCollapsed ? '▸' : '▾'}</span>
+                      {dayjs(g.day).format('DD/MM/YYYY')}
+                      <span className="ml-2 text-xs font-medium text-muted-foreground">{g.rows.length} đơn</span>
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums font-bold text-emerald-600">{fmt(g.sum.sale)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums font-bold text-amber-600">{fmt(g.sum.shipping)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums font-bold text-rose-600">{fmt(g.sum.discount)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums font-bold text-teal-600">
+                      {fmt(g.sum.sale + g.sum.shipping - g.sum.discount)}
+                    </td>
+                    <td className="px-3 py-2 text-right tabular-nums font-bold text-sky-600">{fmt(g.sum.cost)}</td>
+                    <td className={`px-3 py-2 text-right tabular-nums font-extrabold ${profitCls(g.sum.profit)}`}>{fmt(g.sum.profit)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums font-semibold text-muted-foreground">{pct(g.sum.profit, g.sum.sale)}</td>
+                  </tr>
+                  {!isCollapsed &&
+                    g.rows.map(({ o, f }, idx) => (
+                      <tr key={`${o.id}-${idx}`} className="border-b border-border/50 hover:bg-muted/30">
+                        <td className="px-3 py-1.5 pl-8 font-mono text-xs text-primary whitespace-nowrap">{o.code}</td>
+                        <td className="px-3 py-1.5 text-foreground truncate max-w-[220px]" title={o.distributorName}>
+                          {o.distributorName}
+                        </td>
+                        <td className="px-3 py-1.5 text-right tabular-nums text-emerald-600">{fmt(f.sale)}</td>
+                        <td className="px-3 py-1.5 text-right tabular-nums text-amber-600">{f.shipping ? fmt(f.shipping) : '—'}</td>
+                        <td className="px-3 py-1.5 text-right tabular-nums text-rose-600">{f.discount ? fmt(f.discount) : '—'}</td>
+                        <td className="px-3 py-1.5 text-right tabular-nums text-teal-600">{fmt(f.sale + f.shipping - f.discount)}</td>
+                        <td className="px-3 py-1.5 text-right tabular-nums text-sky-600">{fmt(f.cost)}</td>
+                        <td className={`px-3 py-1.5 text-right tabular-nums font-semibold ${profitCls(f.profit)}`}>{fmt(f.profit)}</td>
+                        <td className="px-3 py-1.5 text-right tabular-nums text-muted-foreground">{pct(f.profit, f.sale)}</td>
+                      </tr>
+                    ))}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {groups.length > shownDays && (
+        <div className="p-3 border-t border-border text-center">
+          <button
+            type="button"
+            onClick={() => setShownDays((n) => n + DAYS_PER_PAGE)}
+            className="px-3 py-1.5 rounded-lg border border-border text-xs font-semibold hover:bg-muted"
+          >
+            Xem thêm {Math.min(DAYS_PER_PAGE, groups.length - shownDays)} ngày (còn {groups.length - shownDays} ngày)
+          </button>
+        </div>
+      )}
     </div>
   );
 }
