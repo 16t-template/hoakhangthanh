@@ -360,6 +360,27 @@ function lastPullSignature(): string | null {
 }
 
 /**
+ * Bảo đảm id nội bộ không trùng sau khi tải từ sheet.
+ * id cũ dạng "npp-sync-<số dòng>" có thể trùng với dòng khác khi thêm / chèn dòng trên sheet
+ * → bảng hiển thị lặp / lẫn dòng khi sắp xếp. Dòng bị trùng được gán id mới theo mã của nó.
+ */
+function ensureUniqueIds<T extends { id: string; code?: string }>(list: T[], prefix: string): T[] {
+  const used = new Set<string>();
+  return list.map((item, i) => {
+    let id = item.id;
+    if (!id || used.has(id)) {
+      const base = `${prefix}-${String(item.code || i + 1).trim()}`;
+      id = base;
+      let n = 2;
+      while (used.has(id)) id = `${base}-${n++}`;
+      item = { ...item, id };
+    }
+    used.add(id);
+    return item;
+  });
+}
+
+/**
  * Tải toàn bộ dữ liệu từ Google Sheets về cập nhật vào tất cả Store trên web
  */
 export async function pullFromGoogleSheets(): Promise<{ success: boolean; message: string; unchanged?: boolean }> {
@@ -368,7 +389,7 @@ export async function pullFromGoogleSheets(): Promise<{ success: boolean; messag
     const res = await fetch('/api/google-sheets/pull-all', { headers: sheetsRequestHeaders() });
     const rawText = await res.text();
     const result = JSON.parse(rawText);
-    const pullSignature = `${getActiveSpreadsheetId()}|${hashText(rawText)}`;
+    const pullSignature = `v2|${getActiveSpreadsheetId()}|${hashText(rawText)}`; // đổi "v2" khi cần buộc xử lý lại (vd. sửa id trùng)
     if (!res.ok || !result.success) {
       throw new Error(result.error ? JSON.stringify(result.error) : 'Lỗi khi tải từ Google Sheets');
     }
@@ -430,7 +451,7 @@ export async function pullFromGoogleSheets(): Promise<{ success: boolean; messag
           description: String(r[6] || prev?.description || '').trim(),
         };
       });
-      useFlowerStore.setState({ flowers });
+      useFlowerStore.setState({ flowers: ensureUniqueIds(flowers, 'hoa') });
       counts['hoa'] = flowers.length;
     }
 
@@ -473,7 +494,7 @@ export async function pullFromGoogleSheets(): Promise<{ success: boolean; messag
           status: 'active' as const,
         };
       });
-      useDistributorStore.setState({ distributors });
+      useDistributorStore.setState({ distributors: ensureUniqueIds(distributors, 'npp') });
       counts['npp'] = distributors.length;
     }
 
@@ -511,7 +532,7 @@ export async function pullFromGoogleSheets(): Promise<{ success: boolean; messag
           status: 'active' as const,
         };
       });
-      useSupplierStore.setState({ suppliers });
+      useSupplierStore.setState({ suppliers: ensureUniqueIds(suppliers, 'ncc') });
       counts['ncc'] = suppliers.length;
     }
 
@@ -540,7 +561,7 @@ export async function pullFromGoogleSheets(): Promise<{ success: boolean; messag
           password: (r[11] ? String(r[11]).trim() : undefined) || prev?.password || '123456',
         };
       });
-      useEmployeeStore.setState({ employees });
+      useEmployeeStore.setState({ employees: ensureUniqueIds(employees, 'nv') });
       counts['nhan_vien'] = employees.length;
     }
 
@@ -1119,7 +1140,7 @@ export async function pullFromGoogleSheets(): Promise<{ success: boolean; messag
           updatedAt: prev?.updatedAt,
         };
       }));
-      useOrderStore.setState({ orders });
+      useOrderStore.setState({ orders: ensureUniqueIds(orders, 'dh') });
       counts['don_hang'] = orders.length;
     }
 
@@ -1150,7 +1171,7 @@ export async function pullFromGoogleSheets(): Promise<{ success: boolean; messag
           items: prev?.items || [],
         };
       });
-      useSupplierOrderStore.setState({ orders: supplierOrders });
+      useSupplierOrderStore.setState({ orders: ensureUniqueIds(supplierOrders, 'po') });
       counts['don_nhap_ncc'] = supplierOrders.length;
     }
 

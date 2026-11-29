@@ -264,6 +264,8 @@ function getRowValue(row: any, colId: string): any {
       return row.orderDate || row.date || row.joinDate || '';
     case 'lastOrder':
       return row.lastOrderDate || '';
+    case 'lastPayment':
+      return row.lastPaymentDate || '';
     case 'code':
     case 'flowerCode':
       return row.code || row.flowerCode || '';
