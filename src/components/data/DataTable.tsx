@@ -417,6 +417,17 @@ export function DataTable<T>({
     return sortedData.slice((page - 1) * pageSize, (page - 1) * pageSize + pageSize);
   }, [sortedData, page, pageSize]);
   const pageIds = pageRows.map(keyExtractor);
+  // Khoá React riêng cho từng dòng: nếu dữ liệu có id trùng, gắn thêm số thứ tự để
+  // bảng không dùng lại nhầm dòng cũ (gây lặp dòng / sắp xếp không đổi thứ tự).
+  const rowKeys = useMemo(() => {
+    const seen = new Map<string, number>();
+    return pageIds.map((id) => {
+      const n = seen.get(id) || 0;
+      seen.set(id, n + 1);
+      return n === 0 ? id : `${id}__${n}`;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageRows]);
   const allChecked = pageIds.length > 0 && pageIds.every((id) => selectedIds.has(id));
   const someChecked = pageIds.some((id) => selectedIds.has(id)) && !allChecked;
 
@@ -724,7 +735,7 @@ export function DataTable<T>({
                   const rowCls = selected ? 'bg-primary/[0.03] hover:bg-primary/[0.06]' : 'bg-card even:bg-muted/15 hover:bg-accent transition-all duration-150';
                   const stickyCls = selected ? 'bg-accent group-hover:bg-accent' : 'bg-card group-hover:bg-accent transition-all duration-150';
                   return (
-                    <tr key={id} onClick={() => onRowClick?.(row)} className={`group cursor-pointer ${rowCls} [&>td]:border-b [&>td]:border-border`}>
+                    <tr key={rowKeys[index]} onClick={() => onRowClick?.(row)} className={`group cursor-pointer ${rowCls} [&>td]:border-b [&>td]:border-border`}>
                       <td
                         className={`sticky left-0 z-[1] px-2 ${py} border-r border-border text-center ${stickyCls}`}
                         style={{ width: CHECK_COL, minWidth: CHECK_COL, maxWidth: CHECK_COL }}
@@ -796,10 +807,10 @@ export function DataTable<T>({
             <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />
           </div>
         ) : (
-          pageRows.map((row) => {
+          pageRows.map((row, index) => {
             const id = keyExtractor(row);
             return (
-              <div key={id} className="transition-all active:scale-[0.98]">
+              <div key={rowKeys[index]} className="transition-all active:scale-[0.98]">
                 {renderMobileCard(row, selectedIds.has(id))}
               </div>
             );
