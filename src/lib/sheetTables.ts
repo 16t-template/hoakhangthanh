@@ -14,6 +14,12 @@ export interface SheetSyncBody {
   auditLogs?: any[];
   /** Tồn ngày: { 'YYYY-MM-DD': DailyStockRecord[] } */
   dailyStock?: Record<string, any[]>;
+  /** Phân quyền: quyền module & quyền bảng chi tiết đơn theo từng nhân viên */
+  permissions?: {
+    permissions: Record<string, Record<string, unknown>>;
+    orderItemPermissions: Record<string, unknown>;
+    employeeNames?: Record<string, string>;
+  };
 }
 
 export interface SheetTable {
@@ -342,6 +348,22 @@ export function buildSheetTables(body: SheetSyncBody): SheetTable[] {
     batchData.push({
       range: 'TON_NGAY!A2:H' + Math.max(2, rows.length + 1),
       values: rows.length > 0 ? rows : [['', '', '', '', '', '', '', '']],
+    });
+  }
+
+  // 13. PHAN_QUYEN (4 cột A–D: id nhân viên, Tên nhân viên, Quyền module (JSON), Quyền chi tiết đơn (JSON))
+  if (body.permissions) {
+    const { permissions, orderItemPermissions, employeeNames = {} } = body.permissions;
+    const ids = Array.from(new Set([...Object.keys(permissions || {}), ...Object.keys(orderItemPermissions || {})])).sort();
+    const rows = ids.map((id) => [
+      id,
+      id === '__default__' ? 'Mặc định (nhân viên chưa cài riêng)' : employeeNames[id] || '',
+      permissions?.[id] ? JSON.stringify(permissions[id]) : '',
+      orderItemPermissions?.[id] ? JSON.stringify(orderItemPermissions[id]) : '',
+    ]);
+    batchData.push({
+      range: 'PHAN_QUYEN!A2:D' + Math.max(2, rows.length + 1),
+      values: rows.length > 0 ? rows : [['', '', '', '']],
     });
   }
 

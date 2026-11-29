@@ -142,6 +142,7 @@ const PULL_RANGES = [
   'CONG_NO_NCC!A2:J',
   'CONG_NO!A2:J',
   'TON_NGAY!A2:H',
+  'PHAN_QUYEN!A2:D',
 ];
 
 export interface ApiResult {

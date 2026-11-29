@@ -20,6 +20,7 @@ import {
   useSupplierStore,
 } from '@/stores/hoaKhangThanhStore';
 import { useDailyStockReconcileStore } from '@/stores/dailyStockReconcileStore';
+import { usePermissionStore } from '@/stores/permissionStore';
 import { toast } from 'sonner';
 
 export interface SyncLogEntry {
@@ -231,7 +232,7 @@ let hasPendingSync = false;
 
 const ALL_MODULES: SyncableModule[] = [
   'orders', 'flowers', 'distributors', 'suppliers', 'supplierOrders',
-  'debtRecords', 'transactions', 'inventory', 'employees', 'dailyStock',
+  'debtRecords', 'transactions', 'inventory', 'employees', 'dailyStock', 'permissions',
 ];
 
 /**
@@ -405,6 +406,7 @@ function _startSubscriptions(handleStoreChange: (mod?: SyncableModule) => void) 
   useEmployeeStore.subscribe(() => handleStoreChange('employees'));
   useSupplierOrderStore.subscribe(() => handleStoreChange('supplierOrders'));
   useDailyStockReconcileStore.subscribe(() => handleStoreChange('dailyStock'));
+  usePermissionStore.subscribe(() => handleStoreChange('permissions'));
   // Lịch sử thao tác chỉ lưu trên web → thay đổi lịch sử không cần đẩy lên Google Sheets
   // Lịch sử thao tác chỉ lưu trên web → thay đổi lịch sử không cần đẩy lên Google Sheets
 }

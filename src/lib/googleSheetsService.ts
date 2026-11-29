@@ -5,6 +5,7 @@ import { fromSheetDate } from '@/lib/sheetDate';
 import { buildSheetTables } from '@/lib/sheetTables';
 import { commitDiff, diffTable, setLoadedSource, setSnapshotFromTable, setSnapshotsFromPull, type TableDiff } from '@/lib/rowSync';
 import { useDailyStockReconcileStore, type DailyStockRecord } from '@/stores/dailyStockReconcileStore';
+import { usePermissionStore } from '@/stores/permissionStore';
 import {
   useCashStore,
   useDebtStore,
@@ -144,7 +145,8 @@ export type SyncableModule =
   | 'transactions'
   | 'inventory'
   | 'employees'
-  | 'dailyStock';
+  | 'dailyStock'
+  | 'permissions';
 
 /**
  * Module cần đẩy lên ngay sau lần tải về (sheet còn trống nhưng web đang có dữ liệu).
@@ -198,6 +200,20 @@ function collectSyncPayload(modules?: SyncableModule[]): Record<string, any> {
   }
   if (shouldSync('dailyStock')) {
     payload.dailyStock = useDailyStockReconcileStore.getState().records;
+  }
+  if (shouldSync('permissions')) {
+    const ps = usePermissionStore.getState();
+    const employeeNames: Record<string, string> = {};
+    useEmployeeStore.getState().employees.forEach((e) => {
+      const label = `${e.fullName || ''}${e.code ? ` (${e.code})` : ''}`.trim();
+      employeeNames[e.id] = label;
+      if (e.code) employeeNames[e.code] = label;
+    });
+    payload.permissions = {
+      permissions: ps.permissions,
+      orderItemPermissions: ps.orderItemPermissions,
+      employeeNames,
+    };
   }
   return payload;
 }
@@ -599,6 +615,46 @@ export async function pullFromGoogleSheets(): Promise<{ success: boolean; messag
     } else if (Object.keys(useDailyStockReconcileStore.getState().records).length > 0) {
       // Sheet TON_NGAY trống / chưa có nhưng web đang có dữ liệu → giữ lại và đẩy lên sau khi tải xong
       modulesToSeedAfterPull.push('dailyStock');
+    }
+
+    // --- 5c. PHAN_QUYEN: phân quyền dùng chung cho mọi trình duyệt / máy ---
+    // Cột: id nhân viên, Tên, Quyền module (JSON), Quyền chi tiết đơn (JSON)
+    const phanQuyenRows = (sheetMap['PHAN_QUYEN'] || []).filter((r) => {
+      const c0 = String(r[0] || '').trim();
+      return c0 && c0.toLowerCase() !== 'id';
+    });
+    if (phanQuyenRows.length > 0) {
+      const local = usePermissionStore.getState();
+      const permissions: Record<string, any> = {};
+      const orderItemPermissions: Record<string, any> = {};
+      for (const r of phanQuyenRows) {
+        const id = String(r[0]).trim();
+        try {
+          if (String(r[2] || '').trim()) permissions[id] = JSON.parse(String(r[2]));
+        } catch {
+          /* bỏ qua ô hỏng */
+        }
+        try {
+          if (String(r[3] || '').trim()) orderItemPermissions[id] = JSON.parse(String(r[3]));
+        } catch {
+          /* bỏ qua ô hỏng */
+        }
+      }
+      // Luôn giữ cấu hình mặc định nếu sheet thiếu
+      if (!permissions['__default__'] && local.permissions['__default__']) permissions['__default__'] = local.permissions['__default__'];
+      if (!orderItemPermissions['__default__'] && local.orderItemPermissions['__default__']) {
+        orderItemPermissions['__default__'] = local.orderItemPermissions['__default__'];
+      }
+      usePermissionStore.setState({ permissions, orderItemPermissions });
+      counts['phan_quyen'] = phanQuyenRows.length;
+    } else {
+      // Sheet PHAN_QUYEN trống: chỉ trình duyệt ĐÃ cài phân quyền riêng cho nhân viên mới đẩy lên
+      // (trình duyệt mới chỉ có quyền mặc định thì không đẩy, tránh ghi đè phân quyền thật)
+      const local = usePermissionStore.getState();
+      const hasCustom =
+        Object.keys(local.permissions).some((k) => k !== '__default__') ||
+        Object.keys(local.orderItemPermissions).some((k) => k !== '__default__');
+      if (hasCustom) modulesToSeedAfterPull.push('permissions');
     }
 
     // --- 6. THU_CHI ---
@@ -1117,6 +1173,7 @@ export async function pullFromGoogleSheets(): Promise<{ success: boolean; messag
       counts['nhan_vien'] ? `${counts['nhan_vien']} nhân viên` : '',
       counts['ton_kho'] ? `${counts['ton_kho']} mặt hàng tồn kho` : '',
       counts['ton_ngay'] ? `${counts['ton_ngay']} dòng tồn ngày` : '',
+      counts['phan_quyen'] ? `${counts['phan_quyen']} phân quyền` : '',
       counts['thu_chi'] ? `${counts['thu_chi']} thu chi` : '',
       counts['cong_no_npp'] ? `${counts['cong_no_npp']} công nợ NPP` : '',
       counts['cong_no_ncc'] ? `${counts['cong_no_ncc']} công nợ NCC` : '',
