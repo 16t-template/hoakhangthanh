@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -6,16 +6,15 @@ import { ChevronDown, KeyRound, LogOut, PanelLeft, PanelLeftClose, Settings, Spa
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { t } from '@/lib/i18n';
-import { NAV_ITEMS } from '@/config/navigation';
 import { useUiStore } from '@/stores/ui';
-import { useAuthStore, isUserAdmin } from '@/stores/auth';
-import { usePermissionStore } from '@/stores/permissionStore';
+import { useAuthStore } from '@/stores/auth';
 import { Button } from '@/components/ui/Button';
 import { Breadcrumb } from './Breadcrumb';
 import { HeaderClock } from './HeaderClock';
 import { MobileBottomNav } from './MobileBottomNav';
 import { ChangePasswordDialog } from './ChangePasswordDialog';
 import { preloadRoute } from '@/modules/routeLoaders';
+import { useVisibleNavItems } from '@/hooks/useVisibleNavItems';
 
 const SIDEBAR_OPEN = 240;
 const SIDEBAR_CLOSED = 64;
@@ -50,23 +49,8 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const userMenuRef = useRef<HTMLDivElement>(null);
   const lastPath = useRef(location.pathname);
   const displayName = user?.full_name ?? 'User';
-  const userIsAdmin = isUserAdmin(user);
-  const getRights = usePermissionStore((s) => s.getRights);
-
-  // Lọc danh sách menu theo quyền của người dùng:
-  // - Menu "Phân quyền": CHỈ hiển thị cho Quản trị viên (Admin)
-  // - Các module khác: Admin thấy toàn bộ; Nhân viên chỉ thấy các module có quyền xem (view = true)
-  const visibleNavItems = useMemo(() => {
-    return NAV_ITEMS.filter((item) => {
-      if (item.adminOnly || item.moduleId === 'phanQuyen') {
-        return userIsAdmin;
-      }
-      if (userIsAdmin) return true;
-      if (!user) return true;
-      const rights = getRights(user.id, item.moduleId);
-      return rights.view;
-    });
-  }, [user, userIsAdmin, getRights]);
+  // Menu theo phân quyền (dùng chung với nút Trang chủ & route "/")
+  const visibleNavItems = useVisibleNavItems();
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {

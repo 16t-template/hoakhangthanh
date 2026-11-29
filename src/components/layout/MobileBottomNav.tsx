@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, House } from 'lucide-react';
+import { useHomePath } from '@/hooks/useVisibleNavItems';
 import { cn } from '@/lib/utils';
 import { t } from '@/lib/i18n';
 
@@ -21,6 +22,7 @@ export function MobileBottomNav() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const homePath = useHomePath() || '/';
   if (!isMobile) return null;
   const parent = pathname === '/' ? undefined : pathname.split('/').slice(0, -1).join('/') || '/';
 
@@ -47,12 +49,12 @@ export function MobileBottomNav() {
         </div>
         <div className="flex-1 flex justify-center items-center min-w-0 -mt-5">
           <Link
-            to="/"
+            to={homePath}
             aria-label={t('nav.home')}
-            aria-current={pathname === '/' ? 'page' : undefined}
+            aria-current={pathname === homePath ? 'page' : undefined}
             className={cn(
               'min-h-[56px] min-w-[56px] flex items-center justify-center rounded-full shadow-lg transition-all active:scale-95',
-              pathname === '/'
+              pathname === homePath
                 ? 'bg-primary text-primary-foreground shadow-primary/30'
                 : 'bg-card border border-border text-muted-foreground hover:bg-muted hover:text-foreground shadow-border/50',
             )}

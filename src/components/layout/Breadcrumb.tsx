@@ -4,6 +4,7 @@ import { ChevronRight, House } from 'lucide-react';
 import { t } from '@/lib/i18n';
 import { NAV_ITEMS } from '@/config/navigation';
 import { MODULE_ROOTS } from '@/config/modules';
+import { useHomePath } from '@/hooks/useVisibleNavItems';
 
 /** Nhãn cho từng đường dẫn: mục menu + module con của Hành chính/Nhân sự. */
 function buildLabels() {
@@ -18,6 +19,7 @@ function buildLabels() {
 
 function BreadcrumbInner() {
   const { pathname } = useLocation();
+  const homePath = useHomePath() || '/';
   const labels = useMemo(buildLabels, []);
   const crumbs = useMemo(() => {
     const parts = pathname.split('/').filter(Boolean);
@@ -53,7 +55,7 @@ function BreadcrumbInner() {
       <ol className="flex items-center gap-1 flex-nowrap overflow-hidden">
         <li className={`flex items-center gap-1.5 ${crumbs.length > 1 ? 'hidden md:flex' : 'flex'}`}>
           <Link
-            to="/"
+            to={homePath}
             className="flex items-center gap-1.5 rounded-md text-muted-foreground hover:text-primary hover:bg-primary/5 transition-all px-2 py-0.5"
             title={t('breadcrumb.goHome')}
           >

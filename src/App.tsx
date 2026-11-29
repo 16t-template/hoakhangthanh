@@ -6,6 +6,7 @@ import { Spinner } from '@/components/ui/Feedback';
 import { useAuthStore } from '@/stores/auth';
 import LoginPage from '@/modules/auth/LoginPage';
 import { pageLoaders, preloadRoute } from '@/modules/routeLoaders';
+import { useCanViewDashboard, useHomePath } from '@/hooks/useVisibleNavItems';
 
 const DashboardPage = lazy(pageLoaders.dashboard);
 const DonHangPage = lazy(pageLoaders.donHang);
@@ -73,8 +74,8 @@ export default function App() {
       <AppLayout>
         <Suspense fallback={PAGE_FALLBACK}>
           <Routes>
-            <Route path="/" element={<DashboardPage />} />
-            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/" element={<HomeRoute />} />
+            <Route path="/dashboard" element={<HomeRoute />} />
             <Route path="/don-hang" element={<DonHangPage />} />
             <Route path="/don-hang-ncc" element={<DonHangNCCPage />} />
             <Route path="/don-hang-nha-cung-cap" element={<DonHangNCCPage />} />
@@ -101,5 +102,21 @@ export default function App() {
       </AppLayout>
       <ConfirmDialog />
     </BrowserRouter>
+  );
+}
+
+/**
+ * Trang chủ theo quyền: có quyền xem Dashboard → Dashboard;
+ * không có → chuyển sang module đầu tiên được phép (không cho mở Dashboard bằng nút "Trang chủ" / gõ link).
+ */
+function HomeRoute() {
+  const canView = useCanViewDashboard();
+  const home = useHomePath();
+  if (canView) return <DashboardPage />;
+  if (home && home !== '/') return <Navigate to={home} replace />;
+  return (
+    <div className="p-8 text-center text-sm text-muted-foreground">
+      Tài khoản chưa được cấp quyền xem module nào. Vui lòng liên hệ Quản trị viên.
+    </div>
   );
 }
