@@ -9,3 +9,4 @@ dist
 # Cloudflare (wrangler) bien moi truong local
 .dev.vars
 .wrangler
+Mo_Chrome_AI.bat
