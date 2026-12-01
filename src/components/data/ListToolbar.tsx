@@ -178,6 +178,10 @@ export function ListToolbar({
                 )}
               </div>
               {searchTrailing && <div className="overflow-x-auto pb-0.5">{searchTrailing}</div>}
+              {/* Nút thao tác của module (Thêm mới, Xuất Excel, ...) — trước đây bị ẩn trên điện thoại */}
+              {actions && (
+                <div className="flex justify-end [&>*]:flex-wrap [&>*]:justify-end [&>*]:gap-y-1.5">{actions}</div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

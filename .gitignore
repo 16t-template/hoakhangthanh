@@ -10,3 +10,7 @@ dist
 .dev.vars
 .wrangler
 Mo_Chrome_AI.bat
+
+# Khoa service account Google (khong bao gio commit)
+hoa-1-*.json
+*-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].json
