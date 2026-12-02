@@ -231,7 +231,7 @@ export function ListToolbar({
               {hideSearch ? (
                 <div className="flex-1 max-w-xs md:max-w-sm min-w-0" />
               ) : (
-                <div className="relative flex-1 max-w-xs md:max-w-sm min-w-0 group">
+                <div className="relative flex-1 max-w-xs md:max-w-sm min-w-[140px] group">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
                   <input
                     ref={searchRef}

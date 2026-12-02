@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
-  Calendar,
   Download,
   ExternalLink,
   History,
@@ -38,6 +37,7 @@ import { CongNoDrawer } from '../cong-no/CongNoDrawer';
 import { getRecordReferenceCode, useAllDebtRecords } from '@/lib/virtualDebt';
 import { CongNoNCCStats } from './CongNoNCCStats';
 import { triggerImmediateSync } from '@/stores/googleSheetsStore';
+import { DateRangePicker } from '@/components/data/DateRangePicker';
 
 type Tab = 'soghi' | 'tonghop' | 'thongke' | 'lichsu';
 
@@ -88,7 +88,6 @@ export default function CongNoNCCPage() {
     past.setDate(today.getDate() - 6);
     return { start: toISO(past), end: toISO(today) };
   };
-  const [dateFilterMode, setDateFilterMode] = useState<'all' | 'today' | 'yesterday' | 'week' | 'month' | 'custom'>('week');
   const [startDate, setStartDate] = useState(() => weekRange().start);
   const [endDate, setEndDate] = useState(() => weekRange().end);
 
@@ -157,37 +156,6 @@ export default function CongNoNCCPage() {
   };
 
   // Preset lọc ngày
-  const handleQuickDateFilter = (mode: 'all' | 'today' | 'yesterday' | 'week' | 'month') => {
-    setDateFilterMode(mode);
-    const today = new Date();
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const toISO = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-
-    if (mode === 'all') {
-      setStartDate('');
-      setEndDate('');
-    } else if (mode === 'today') {
-      const s = toISO(today);
-      setStartDate(s);
-      setEndDate(s);
-    } else if (mode === 'yesterday') {
-      const y = new Date(today);
-      y.setDate(today.getDate() - 1);
-      const s = toISO(y);
-      setStartDate(s);
-      setEndDate(s);
-    } else if (mode === 'week') {
-      const past7 = new Date(today);
-      past7.setDate(today.getDate() - 6);
-      setStartDate(toISO(past7));
-      setEndDate(toISO(today));
-    } else if (mode === 'month') {
-      const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-      setStartDate(toISO(startOfMonth));
-      setEndDate(toISO(today));
-    }
-  };
-
   // Danh sách NCC chuẩn có tính toán tài chính
   const enrichedSuppliers = useMemo(() => {
     return suppliers.map((s) => {
@@ -1027,72 +995,8 @@ export default function CongNoNCCPage() {
         <div className="flex-1 flex flex-col min-h-0">
           {/* Thanh lọc ngày & Lọc đối tác */}
           <div className="px-4 py-2.5 bg-card/40 border-b border-border/60 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              {/* Preset lọc ngày */}
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1 mr-1">
-                  <Calendar size={13} className="text-primary" /> Lọc ngày:
-                </span>
-                {(['all', 'today', 'yesterday', 'week', 'month'] as const).map((m) => {
-                  const labels = {
-                    all: 'Tất cả',
-                    today: 'Hôm nay',
-                    yesterday: 'Hôm qua',
-                    week: '7 ngày qua',
-                    month: 'Tháng này',
-                  };
-                  return (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => handleQuickDateFilter(m)}
-                      className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
-                        dateFilterMode === m
-                          ? 'bg-primary text-primary-foreground font-bold shadow-xs'
-                          : 'bg-muted/70 text-muted-foreground hover:bg-muted'
-                      }`}
-                    >
-                      {labels[m]}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Tùy chỉnh ngày */}
-              <div className="flex items-center gap-2">
-                <input
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => {
-                    setStartDate(e.target.value);
-                    setDateFilterMode('custom');
-                  }}
-                  className="h-7 px-2 text-xs rounded border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-                <span className="text-xs text-muted-foreground">đến</span>
-                <input
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => {
-                    setEndDate(e.target.value);
-                    setDateFilterMode('custom');
-                  }}
-                  className="h-7 px-2 text-xs rounded border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-                {(startDate || endDate) && (
-                  <button
-                    type="button"
-                    onClick={() => handleQuickDateFilter('all')}
-                    className="text-xs text-rose-500 hover:underline ml-1"
-                  >
-                    Xóa lọc
-                  </button>
-                )}
-              </div>
-            </div>
-
             {/* Dropdown bộ lọc NCC & Bộ lọc hình thức / loại phát sinh */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1 border-t border-border/40">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex items-center gap-2 flex-wrap">
                 {/* Chọn NCC */}
                 <div className="flex items-center gap-1.5">
@@ -1208,6 +1112,16 @@ export default function CongNoNCCPage() {
           <ListToolbar
             showBack={true}
             searchPlaceholder="Tìm theo mã NCC, tên nhà vườn, mã đơn PO, chứng từ, người lập..."
+            searchTrailing={
+              <DateRangePicker
+                start={startDate}
+                end={endDate}
+                onChange={(s, e) => {
+                  setStartDate(s);
+                  setEndDate(e);
+                }}
+              />
+            }
             searchTerm={searchTerm}
             onSearchChange={setSearchTerm}
             selectedCount={selectedIds.size}
