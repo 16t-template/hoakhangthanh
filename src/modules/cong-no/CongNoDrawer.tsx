@@ -29,6 +29,7 @@ import { formatDate } from '@/lib/format';
 import { PartnerAutocomplete } from '@/components/ui/PartnerAutocomplete';
 import { getRecordReferenceCode } from '@/lib/virtualDebt';
 import { triggerImmediateSync } from '@/stores/googleSheetsStore';
+import { useAuthStore } from '@/stores/auth';
 
 interface Props {
   isOpen: boolean;
@@ -73,7 +74,10 @@ export function CongNoDrawer({
   const [remainingDebt, setRemainingDebt] = useState<number>(0);
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [referenceCode, setReferenceCode] = useState('');
-  const [creator, setCreator] = useState('Trần Thị Kim Thành');
+  // Người lập mặc định = người đang đăng nhập
+  const currentUser = useAuthStore((s) => s.user);
+  const loggedInCreator = currentUser?.full_name?.trim() || currentUser?.code || 'Người dùng';
+  const [creator, setCreator] = useState(loggedInCreator);
   const [notes, setNotes] = useState('');
 
   const isView = mode === 'view';
@@ -159,7 +163,7 @@ export function CongNoDrawer({
           : (record.oldDebt || 0) + (record.increaseAmount || 0) - (record.decreaseAmount || 0);
       setRemainingDebt(initialRemDebt);
 
-      setCreator(record.creator || 'Trần Thị Kim Thành');
+      setCreator(record.creator || loggedInCreator);
       setNotes(record.notes || '');
     } else {
       setPartnerType(defaultPartnerType);
@@ -169,7 +173,7 @@ export function CongNoDrawer({
       setEntryType('daily');
       setType(defaultTxnType || (defaultPartnerType === 'ncc' ? 'chi' : 'thu'));
       setAmount(0);
-      setCreator('Trần Thị Kim Thành');
+      setCreator(loggedInCreator);
       setNotes('');
 
       const list = defaultPartnerType === 'npp' ? distributors : suppliers;
@@ -288,7 +292,7 @@ export function CongNoDrawer({
       finalDebt: numRemainingDebt,
       referenceCode: referenceCode.trim() || undefined,
       notes: notes.trim() || undefined,
-      creator: creator.trim() || 'Trần Thị Kim Thành',
+      creator: creator.trim() || loggedInCreator,
     };
 
     if (mode === 'create') {

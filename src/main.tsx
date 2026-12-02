@@ -1,4 +1,5 @@
 import './lib/resetData20261105';
+import { installStaleChunkHandler } from './lib/staleChunkReload';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -29,6 +30,9 @@ import { useDailyStockReconcileStore } from './stores/dailyStockReconcileStore';
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } },
 });
+
+// Vừa deploy bản mới mà tab còn bản cũ → tự tải lại thay vì trắng trang
+installStaleChunkHandler();
 
 async function bootstrap() {
   // Dữ liệu lưu trong IndexedDB được nạp bất đồng bộ: chờ nạp xong rồi mới hiển thị

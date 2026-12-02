@@ -6,22 +6,24 @@ import { Spinner } from '@/components/ui/Feedback';
 import { useAuthStore } from '@/stores/auth';
 import LoginPage from '@/modules/auth/LoginPage';
 import { pageLoaders, preloadRoute } from '@/modules/routeLoaders';
+import { withStaleReload } from '@/lib/staleChunkReload';
+import { RoutedErrorBoundary } from '@/components/layout/PageErrorBoundary';
 import { useCanViewDashboard, useHomePath } from '@/hooks/useVisibleNavItems';
 
-const DashboardPage = lazy(pageLoaders.dashboard);
-const DonHangPage = lazy(pageLoaders.donHang);
-const DonHangNCCPage = lazy(pageLoaders.donHangNcc);
-const HoaPage = lazy(pageLoaders.hoa);
-const TonKhoPage = lazy(pageLoaders.tonKho);
-const TonNgayPage = lazy(pageLoaders.tonNgay);
-const NCCPage = lazy(pageLoaders.ncc);
-const NPPPage = lazy(pageLoaders.npp);
-const CongNoPage = lazy(pageLoaders.congNo);
-const CongNoNCCPage = lazy(pageLoaders.congNoNcc);
-const ThuChiPage = lazy(pageLoaders.thuChi);
-const NhanVienPage = lazy(pageLoaders.nhanVien);
-const PhanQuyenPage = lazy(pageLoaders.phanQuyen);
-const CaiDatPage = lazy(pageLoaders.caiDat);
+const DashboardPage = lazy(withStaleReload(pageLoaders.dashboard));
+const DonHangPage = lazy(withStaleReload(pageLoaders.donHang));
+const DonHangNCCPage = lazy(withStaleReload(pageLoaders.donHangNcc));
+const HoaPage = lazy(withStaleReload(pageLoaders.hoa));
+const TonKhoPage = lazy(withStaleReload(pageLoaders.tonKho));
+const TonNgayPage = lazy(withStaleReload(pageLoaders.tonNgay));
+const NCCPage = lazy(withStaleReload(pageLoaders.ncc));
+const NPPPage = lazy(withStaleReload(pageLoaders.npp));
+const CongNoPage = lazy(withStaleReload(pageLoaders.congNo));
+const CongNoNCCPage = lazy(withStaleReload(pageLoaders.congNoNcc));
+const ThuChiPage = lazy(withStaleReload(pageLoaders.thuChi));
+const NhanVienPage = lazy(withStaleReload(pageLoaders.nhanVien));
+const PhanQuyenPage = lazy(withStaleReload(pageLoaders.phanQuyen));
+const CaiDatPage = lazy(withStaleReload(pageLoaders.caiDat));
 
 const PAGE_FALLBACK = (
   <div className="flex-1 flex items-center justify-center py-20">
@@ -72,6 +74,7 @@ export default function App() {
       future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
     >
       <AppLayout>
+        <RoutedErrorBoundary>
         <Suspense fallback={PAGE_FALLBACK}>
           <Routes>
             <Route path="/" element={<HomeRoute />} />
@@ -99,6 +102,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
+        </RoutedErrorBoundary>
       </AppLayout>
       <ConfirmDialog />
     </BrowserRouter>

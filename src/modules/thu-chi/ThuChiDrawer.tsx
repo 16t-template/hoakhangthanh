@@ -4,9 +4,10 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Drawer';
 import { useCashStore, useDistributorStore, useFixedExpenseStore, useSupplierStore } from '@/stores/hoaKhangThanhStore';
-import type { CashTransaction } from '@/types/hoaKhangThanh';
+import type { CashTransaction, FixedExpensePreset } from '@/types/hoaKhangThanh';
 import { formatDate } from '@/lib/format';
 import { PartnerAutocomplete } from '@/components/ui/PartnerAutocomplete';
+import { useAuthStore } from '@/stores/auth';
 
 interface Props {
   isOpen: boolean;
@@ -14,6 +15,8 @@ interface Props {
   transaction?: CashTransaction | null;
   mode?: 'create' | 'edit' | 'view';
   defaultType?: 'income' | 'expense';
+  /** Mở phiếu chi mới điền sẵn từ nút chi phí cố định (người dùng sửa rồi mới lưu) */
+  preset?: FixedExpensePreset | null;
 }
 
 const INCOME_CATEGORIES = [
@@ -42,7 +45,7 @@ const PAYMENT_METHODS: CashTransaction['paymentMethod'][] = [
   'Chuyển khoản VietinBank',
 ];
 
-export function ThuChiDrawer({ isOpen, onClose, transaction, mode: initialMode = 'create', defaultType = 'income' }: Props) {
+export function ThuChiDrawer({ isOpen, onClose, transaction, mode: initialMode = 'create', defaultType = 'income', preset = null }: Props) {
   const { addTransaction, updateTransaction } = useCashStore();
   const { presets } = useFixedExpenseStore();
 
@@ -54,7 +57,10 @@ export function ThuChiDrawer({ isOpen, onClose, transaction, mode: initialMode =
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [paymentMethod, setPaymentMethod] = useState<CashTransaction['paymentMethod']>(PAYMENT_METHODS[1]);
   const [partner, setPartner] = useState('');
-  const [creator, setCreator] = useState('Trần Thị Kim Thành');
+  // Người lập mặc định = người đang đăng nhập
+  const currentUser = useAuthStore((s) => s.user);
+  const loggedInCreator = currentUser?.full_name?.trim() || currentUser?.code || 'Người dùng';
+  const [creator, setCreator] = useState(loggedInCreator);
   const [notes, setNotes] = useState('');
 
   const { distributors } = useDistributorStore();
@@ -102,10 +108,20 @@ export function ThuChiDrawer({ isOpen, onClose, transaction, mode: initialMode =
       setDate(new Date().toISOString().split('T')[0]);
       setPaymentMethod(PAYMENT_METHODS[1]);
       setPartner('');
-      setCreator('Trần Thị Kim Thành');
+      setCreator(loggedInCreator);
       setNotes('');
+      if (preset) {
+        // Điền sẵn theo nút chi phí cố định
+        setType('expense');
+        setCode(`PC-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`);
+        setCategory(preset.category);
+        setAmount(preset.amount);
+        setPaymentMethod(preset.paymentMethod);
+        setPartner('Nội bộ / Tài xế xe');
+        setNotes(preset.notes || `Chi tiền ${preset.name}`);
+      }
     }
-  }, [transaction, defaultType, initialMode, isOpen]);
+  }, [transaction, defaultType, initialMode, isOpen, loggedInCreator, preset]);
 
   if (!isOpen) return null;
 

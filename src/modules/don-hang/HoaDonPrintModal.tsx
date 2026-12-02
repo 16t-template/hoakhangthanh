@@ -84,6 +84,15 @@ export function HoaDonPrintModal({ isOpen, onClose, order }: Props) {
     if (!doc) return;
 
     if (mode === 'simple') {
+      // Chia danh sách hoa thành từng trang 20 dòng
+      const ROWS_PER_PAGE = 20;
+      // idx = vị trí sau khi bỏ dòng trống (khớp với dấu tích / ghi chú ở màn hình xem trước)
+      const listed = (order.items || [])
+        .filter((p) => p.flowerName)
+        .map((p, idx) => ({ p, idx }));
+      const pages: (typeof listed)[] = [];
+      for (let k = 0; k < listed.length; k += ROWS_PER_PAGE) pages.push(listed.slice(k, k + ROWS_PER_PAGE));
+      if (pages.length === 0) pages.push([]);
       doc.open();
       doc.write(`
         <!DOCTYPE html>
@@ -93,8 +102,13 @@ export function HoaDonPrintModal({ isOpen, onClose, order }: Props) {
           <title>Hóa Đơn Bán Hàng - Khang Thành Flower</title>
           <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
           <style>
-            @page { size: A4; margin: 12mm 15mm; }
+            @page { size: A4; margin: 10mm 12mm; }
             * { box-sizing: border-box; }
+            /* Mỗi trang đúng 20 dòng, giãn đều cho kín trang A4 */
+            .print-page { page-break-after: always; break-after: page; }
+            .print-page:last-child { page-break-after: auto; break-after: auto; }
+            tbody tr { height: 11.6mm; }
+            .page-no { text-align: right; font-size: 12px; color: #64748b; margin-top: 4px; }
             body {
               font-family: 'Montserrat', sans-serif;
               background-color: #ffffff;
@@ -110,14 +124,14 @@ export function HoaDonPrintModal({ isOpen, onClose, order }: Props) {
               margin-bottom: 16px;
             }
             .info-line {
-              font-size: 15px;
+              font-size: 17px;
               line-height: 1.6;
               color: #334155;
             }
             .info-label { color: #475569; }
             .info-val-date { font-weight: 700; color: #0f172a; }
             .info-val-customer { font-weight: 700; color: #0f172a; text-transform: uppercase; }
-            table { width: 100%; border-collapse: collapse; font-size: 14px; }
+            table { width: 100%; border-collapse: collapse; font-size: 17px; }
             thead tr {
               border-top: 1.5px solid #1e3a8a;
               border-bottom: 1.5px solid #1e3a8a;
@@ -126,33 +140,33 @@ export function HoaDonPrintModal({ isOpen, onClose, order }: Props) {
               color: #1e3a8a;
               font-weight: 700;
               text-transform: uppercase;
-              padding: 10px 4px;
-              font-size: 14px;
+              padding: 9px 4px;
+              font-size: 15px;
               letter-spacing: 0.5px;
             }
             .col-tick { width: 48px; text-align: center; }
             .col-stt { width: 52px; text-align: center; }
             .col-flower { text-align: center; }
-            .col-sl { width: 70px; text-align: center; }
-            .col-note { width: 110px; text-align: center; }
+            .col-sl { width: 80px; text-align: center; }
+            .col-note { width: 170px; text-align: center; }
 
             tbody tr { border-bottom: 0.5px solid #e2e8f0; }
             td {
-              padding: 9px 4px;
+              padding: 2px 4px;
               vertical-align: middle;
-              font-size: 14px;
+              font-size: 17px;
             }
             td.col-tick { text-align: center; }
             .check-box {
-              width: 16px;
-              height: 16px;
+              width: 20px;
+              height: 20px;
               border: 1.5px solid #94a3b8;
               border-radius: 3px;
               display: inline-block;
               vertical-align: middle;
               background: #ffffff;
-              line-height: 14px;
-              font-size: 11px;
+              line-height: 18px;
+              font-size: 14px;
               text-align: center;
               font-weight: bold;
               color: #1e3a8a;
@@ -174,19 +188,23 @@ export function HoaDonPrintModal({ isOpen, onClose, order }: Props) {
               text-align: right;
               padding-right: 20px;
               color: #334155;
-              font-weight: 500;
-              font-size: 14px;
+              font-weight: 600;
+              font-size: 18px;
             }
             td.col-note {
               text-align: left;
               color: #64748b;
               padding-left: 14px;
-              font-size: 13px;
+              font-size: 15px;
             }
           </style>
         </head>
         <body>
           <div class="simple-container">
+            ${pages
+              .map(
+                (pageItems, pageIdx) => `
+            <div class="print-page">
             <div class="info-section">
               <div class="info-line">
                 <span class="info-label">Ngày:</span> <span class="info-val-date">${formatDate(order.orderDate)}</span>
@@ -207,10 +225,9 @@ export function HoaDonPrintModal({ isOpen, onClose, order }: Props) {
                 </tr>
               </thead>
               <tbody>
-                ${(order.items || [])
-                  .filter((item) => item.flowerName)
+                ${pageItems
                   .map(
-                    (p, idx) => `
+                    ({ p, idx }) => `
                   <tr>
                     <td class="col-tick">
                       <span class="check-box">${checkedItems[idx] ? '✓' : ''}</span>
@@ -225,6 +242,11 @@ export function HoaDonPrintModal({ isOpen, onClose, order }: Props) {
                   .join('')}
               </tbody>
             </table>
+            ${pages.length > 1 ? `<div class="page-no">Trang ${pageIdx + 1}/${pages.length}</div>` : ''}
+            </div>
+            `
+              )
+              .join('')}
           </div>
         </body>
         </html>

@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Drawer';
 import {
+  useEmployeeStore,
   useFlowerStore,
   useSupplierOrderStore,
   useSupplierStore,
@@ -24,6 +25,7 @@ import {
 import type { Flower, SupplierOrder, SupplierOrderItem } from '@/types/hoaKhangThanh';
 import { ImageOrderReaderModal } from './ImageOrderReaderModal';
 import { PartnerAutocomplete, type PartnerOption } from '@/components/ui/PartnerAutocomplete';
+import { useAuthStore } from '@/stores/auth';
 
 dayjs.extend(customParseFormat);
 
@@ -33,14 +35,6 @@ interface Props {
   orderToEdit?: SupplierOrder | null;
   initialItems?: SupplierOrderItem[];
 }
-
-const CREATORS = [
-  'Lê Minh Công',
-  'Lê Hoàng Nam',
-  'Lê Tuấn Hùng',
-  'Nguyễn Văn Khang',
-  'Trần Thị Kim Thành',
-];
 
 const WAREHOUSES = [
   'Kho Đà Lạt (Kho tổng)',
@@ -359,7 +353,15 @@ export function DonHangNCCFormModal({ isOpen, onClose, orderToEdit, initialItems
   const [orderDate, setOrderDate] = useState(() => dayjs().format('YYYY-MM-DD'));
   const [deliveryDate, setDeliveryDate] = useState('');
   const [warehouse, setWarehouse] = useState(WAREHOUSES[0]);
-  const [creator, setCreator] = useState(CREATORS[0]);
+  // Người lập mặc định = người đang đăng nhập; danh sách chọn = nhân viên thật
+  const currentUser = useAuthStore((s) => s.user);
+  const loggedInCreator = currentUser?.full_name?.trim() || currentUser?.code || 'Người dùng';
+  const employeesForCreator = useEmployeeStore((s) => s.employees);
+  const [creator, setCreator] = useState(loggedInCreator);
+  const creatorOptions = useMemo(() => {
+    const names = [loggedInCreator, ...employeesForCreator.map((e) => (e.fullName || '').trim()), creator].filter(Boolean);
+    return Array.from(new Set(names));
+  }, [loggedInCreator, employeesForCreator, creator]);
   const [status, setStatus] = useState<SupplierOrder['status']>('nhap');
   const [shippingFee, setShippingFee] = useState<number>(0);
   const [discount, setDiscount] = useState<number>(0);
@@ -383,7 +385,7 @@ export function DonHangNCCFormModal({ isOpen, onClose, orderToEdit, initialItems
       setOrderDate(orderToEdit.orderDate);
       setDeliveryDate(orderToEdit.deliveryDate || '');
       setWarehouse(orderToEdit.warehouse || WAREHOUSES[0]);
-      setCreator(orderToEdit.creator || CREATORS[0]);
+      setCreator(orderToEdit.creator || loggedInCreator);
       setStatus(orderToEdit.status);
       setShippingFee(orderToEdit.shippingFee || 0);
       setDiscount(orderToEdit.discount || 0);
@@ -412,7 +414,7 @@ export function DonHangNCCFormModal({ isOpen, onClose, orderToEdit, initialItems
       setOrderDate(dayjs().format('YYYY-MM-DD'));
       setDeliveryDate('');
       setWarehouse(WAREHOUSES[0]);
-      setCreator(CREATORS[0]);
+      setCreator(loggedInCreator);
       setStatus('nhap');
       setShippingFee(0);
       setDiscount(0);
@@ -756,7 +758,7 @@ export function DonHangNCCFormModal({ isOpen, onClose, orderToEdit, initialItems
                 onChange={(e) => setCreator(e.target.value)}
                 className="w-full h-8 px-2 rounded-lg border border-border bg-background text-xs text-foreground focus:ring-1 focus:ring-primary"
               >
-                {CREATORS.map((c) => (
+                {creatorOptions.map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>

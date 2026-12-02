@@ -29,6 +29,7 @@ import { formatDate, todayISODate, parseDateTimestamp } from '@/lib/format';
 import { ThuChiDrawer } from './ThuChiDrawer';
 import { ThuChiStats } from './ThuChiStats';
 import { FixedExpenseModal } from './FixedExpenseModal';
+import { useAuthStore } from '@/stores/auth';
 
 type Tab = 'danhsach' | 'thongke' | 'lichsu';
 
@@ -73,6 +74,7 @@ export default function ThuChiPage() {
   // Drawer
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [drawerMode, setDrawerMode] = useState<'create' | 'edit' | 'view'>('create');
+  const [drawerPreset, setDrawerPreset] = useState<FixedExpensePreset | null>(null);
   const [defaultCreateType, setDefaultCreateType] = useState<'income' | 'expense'>('income');
   const [selectedTransaction, setSelectedTransaction] = useState<CashTransaction | null>(null);
 
@@ -226,22 +228,20 @@ export default function ThuChiPage() {
     return (num || 0).toLocaleString('vi-VN');
   };
 
+  const currentUser = useAuthStore((s) => s.user);
+  const loggedInCreator = currentUser?.full_name?.trim() || currentUser?.code || 'Người dùng';
+
+  // Nút chi phí cố định: mở form Phiếu chi điền sẵn để người dùng kiểm tra / sửa số tiền rồi mới lưu
   const handleQuickFixedExpense = (preset: FixedExpensePreset) => {
-    const code = `PC-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
-    addTransaction({
-      code,
-      type: 'expense',
-      category: preset.category,
-      amount: preset.amount,
-      date: todayISODate(),
-      paymentMethod: preset.paymentMethod,
-      partner: 'Nội bộ / Tài xế xe',
-      creator: 'Trần Thị Kim Thành',
-      notes: preset.notes || `Chi tiền ${preset.name}`,
-    });
-    toast.success(
-      `Đã thêm phiếu chi ${code}: ${preset.name} (${formatNumber(preset.amount)})`,
-    );
+    if (!perms.create) {
+      toast.error('Bạn không có quyền tạo phiếu thu chi mới!');
+      return;
+    }
+    setSelectedTransaction(null);
+    setDefaultCreateType('expense');
+    setDrawerPreset(preset);
+    setDrawerMode('create');
+    setIsDrawerOpen(true);
   };
 
   const renderCell = (columnId: string, row: CashTransaction) => {
@@ -477,7 +477,7 @@ export default function ThuChiPage() {
                     type="button"
                     onClick={() => handleQuickFixedExpense(p)}
                     className="px-2.5 py-1 rounded-lg border border-border bg-card hover:border-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-medium text-foreground transition-all shadow-2xs flex items-center gap-1.5 active:scale-95 cursor-pointer"
-                    title={`Bấm 1-click để ghi ngay phiếu chi: ${p.name} - ${formatNumber(p.amount)}`}
+                    title={`Mở phiếu chi điền sẵn: ${p.name} - ${formatNumber(p.amount)} (sửa được trước khi lưu)`}
                   >
                     <span className="font-semibold">{p.name}:</span>
                     <span className="font-mono font-extrabold text-rose-600">{formatNumber(p.amount)}</span>
@@ -582,10 +582,14 @@ export default function ThuChiPage() {
       {isDrawerOpen && (
         <ThuChiDrawer
           isOpen
-          onClose={() => setIsDrawerOpen(false)}
+          onClose={() => {
+            setIsDrawerOpen(false);
+            setDrawerPreset(null);
+          }}
           transaction={selectedTransaction}
           mode={drawerMode}
           defaultType={defaultCreateType}
+          preset={drawerPreset}
         />
       )}
 
