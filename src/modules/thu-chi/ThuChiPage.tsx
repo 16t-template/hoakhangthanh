@@ -25,11 +25,10 @@ import { useColumnSettings } from '@/hooks/useColumnSettings';
 import { useUserPermissions } from '@/stores/permissionStore';
 import { useCashStore, useFixedExpenseStore } from '@/stores/hoaKhangThanhStore';
 import type { CashTransaction, FixedExpensePreset } from '@/types/hoaKhangThanh';
-import { formatDate, todayISODate, parseDateTimestamp } from '@/lib/format';
+import { formatDate, parseDateTimestamp } from '@/lib/format';
 import { ThuChiDrawer } from './ThuChiDrawer';
 import { ThuChiStats } from './ThuChiStats';
 import { FixedExpenseModal } from './FixedExpenseModal';
-import { useAuthStore } from '@/stores/auth';
 
 type Tab = 'danhsach' | 'thongke' | 'lichsu';
 
@@ -47,7 +46,7 @@ const INITIAL_COLUMNS: ColumnDef[] = [
 
 export default function ThuChiPage() {
   const perms = useUserPermissions('thuChi');
-  const { transactions, addTransaction, deleteTransaction } = useCashStore();
+  const { transactions, deleteTransaction } = useCashStore();
   const { presets } = useFixedExpenseStore();
   const [activeTab, setActiveTab] = useState<Tab>('danhsach');
   const [searchTerm, setSearchTerm] = useState('');
@@ -227,9 +226,6 @@ export default function ThuChiPage() {
   const formatNumber = (num?: number) => {
     return (num || 0).toLocaleString('vi-VN');
   };
-
-  const currentUser = useAuthStore((s) => s.user);
-  const loggedInCreator = currentUser?.full_name?.trim() || currentUser?.code || 'Người dùng';
 
   // Nút chi phí cố định: mở form Phiếu chi điền sẵn để người dùng kiểm tra / sửa số tiền rồi mới lưu
   const handleQuickFixedExpense = (preset: FixedExpensePreset) => {
