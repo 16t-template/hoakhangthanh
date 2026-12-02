@@ -219,7 +219,7 @@ function collectSyncPayload(modules?: SyncableModule[]): Record<string, any> {
 }
 
 /** Gửi JSON (nén gzip nếu trình duyệt hỗ trợ) tới API Google Sheets */
-async function postSheetsJson(url: string, data: unknown): Promise<SyncResult & { data?: any }> {
+export async function postSheetsJson(url: string, data: unknown): Promise<SyncResult & { data?: any }> {
   const json = JSON.stringify(data);
   let body: BodyInit = json;
   const extraHeaders: Record<string, string> = { 'Content-Type': 'application/json' };

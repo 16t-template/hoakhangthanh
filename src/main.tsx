@@ -26,6 +26,7 @@ import {
 import { useOrderLogStore } from './stores/orderLogStore';
 import { useModuleAuditStore } from './stores/moduleAuditStore';
 import { useDailyStockReconcileStore } from './stores/dailyStockReconcileStore';
+import { initAuditSheetSync } from './lib/auditSheetSync';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: 1 } },
@@ -60,6 +61,8 @@ async function bootstrap() {
     recalcAllSuppliersDebts();
 
     initGoogleSheetsAutoSync();
+    // Lịch sử thao tác: gửi lên sheet LICH_SU_THAO_TAC (chỉ thêm dòng)
+    initAuditSheetSync();
   } else {
     console.error('[bootstrap] Nạp dữ liệu IndexedDB quá lâu, tạm tắt tự đồng bộ Google Sheets cho phiên này');
   }

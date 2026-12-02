@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import 'dayjs/locale/vi';
@@ -27,6 +27,7 @@ import { useEmployeeStore } from '@/stores/hoaKhangThanhStore';
 import { useOrderLogStore } from '@/stores/orderLogStore';
 import type { OrderAuditAction, OrderAuditLog } from '@/types/hoaKhangThanh';
 import { exportToExcel } from '@/lib/export';
+import { fetchAuditHistory } from '@/lib/auditSheetSync';
 
 dayjs.extend(relativeTime);
 dayjs.locale('vi');
@@ -38,6 +39,12 @@ function formatNumber(num: number | undefined | null): string {
 
 export function DonHangLichSu() {
   const { logs, clearLogs, resetLogs } = useOrderLogStore();
+  // Lịch sử dùng chung: tải các thao tác mới nhất từ Google Sheets (của mọi máy)
+  useEffect(() => {
+    fetchAuditHistory(true).then((r) => {
+      if (!r.success) toast.error('Không tải được lịch sử từ Google Sheets, đang hiện lịch sử trên máy này');
+    });
+  }, []);
   const employees = useEmployeeStore((s) => s.employees);
   const confirm = useConfirm();
 
@@ -183,7 +190,7 @@ export function DonHangLichSu() {
       cancelText: 'Hủy bỏ',
       onConfirm: () => {
         clearLogs();
-        toast.success('Đã xóa sạch toàn bộ lịch sử thao tác!');
+        toast.success('Đã xoá lịch sử trên máy này (bản trên Google Sheets vẫn được giữ)');
       },
     });
   };

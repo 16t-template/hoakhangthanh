@@ -1,12 +1,26 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { History } from 'lucide-react';
 import { actionLabels, useModuleAuditStore, type AuditModule } from '@/stores/moduleAuditStore';
 import { Button } from '@/components/ui/Button';
 import { exportToExcel } from '@/lib/export';
 import { toast } from 'sonner';
+import { fetchAuditHistory } from '@/lib/auditSheetSync';
 
 export function ModuleHistory({ module }: { module: AuditModule }) {
   const logs = useModuleAuditStore((state) => state.logs);
+  // Lịch sử dùng chung: tải các thao tác mới nhất từ Google Sheets (của mọi máy)
+  const [loadingSheet, setLoadingSheet] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    fetchAuditHistory(true).then((r) => {
+      if (!alive) return;
+      setLoadingSheet(false);
+      if (!r.success) toast.error('Không tải được lịch sử từ Google Sheets, đang hiện lịch sử trên máy này');
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [search, setSearch] = useState('');
   const [action, setAction] = useState('');
   const [date, setDate] = useState('');
@@ -34,7 +48,7 @@ export function ModuleHistory({ module }: { module: AuditModule }) {
   return (
     <section className="flex flex-col flex-1 min-h-0 bg-background" aria-label="Lịch sử thao tác">
       <div className="p-3 sm:p-4 border-b border-border space-y-3">
-        <div className="flex items-center gap-2 font-semibold text-sm"><History size={16} /> Lịch sử thao tác <span className="text-muted-foreground">({filtered.length})</span></div>
+        <div className="flex items-center gap-2 font-semibold text-sm"><History size={16} /> Lịch sử thao tác <span className="text-muted-foreground">({filtered.length})</span>{loadingSheet && <span className="text-xs font-normal text-muted-foreground">• Đang tải từ Google Sheets…</span>}</div>
         <div className="flex flex-wrap gap-2">
           <input aria-label="Tìm lịch sử" placeholder="Tìm mã, tên, nhân viên, nội dung..." className={`${inputClass} flex-1 min-w-48`} value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
           <select aria-label="Lọc thao tác" className={inputClass} value={action} onChange={(e) => { setAction(e.target.value); setPage(1); }}>

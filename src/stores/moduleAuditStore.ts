@@ -29,7 +29,7 @@ export function pauseModuleAudit() {
 export const useModuleAuditStore = create<{ logs: ModuleAuditLog[]; append: (logs: ModuleAuditLog[]) => void }>()(
   persist((set) => ({
     logs: [],
-    append: (logs) => set((state) => ({ logs: [...logs, ...state.logs].slice(0, 500) })),
+    append: (logs) => set((state) => ({ logs: [...logs, ...state.logs].slice(0, 1500) })),
   }), { name: 'hkt-module-audit-storage', storage: idbJSONStorage }),
 );
 

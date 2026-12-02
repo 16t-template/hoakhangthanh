@@ -199,6 +199,24 @@ export async function handleSheetsApi(
       };
     }
 
+    // Lịch sử thao tác: chỉ đọc khi mở tab Lịch sử (không nằm trong pull-all cho nhẹ)
+    // Sheet chỉ thêm dòng ở cuối → lấy HISTORY_LIMIT dòng cuối là các thao tác mới nhất
+    if (method === 'GET' && path === '/api/google-sheets/history') {
+      const HISTORY_LIMIT = 1500;
+      const token = await getAccessToken(cfg);
+      const auth = { headers: { Authorization: `Bearer ${token}` } };
+      const colRes = await fetch(`${api}/values/${encodeURIComponent("'LICH_SU_THAO_TAC'!A:A")}`, auth);
+      const col = (await colRes.json()) as { values?: unknown[][]; error?: unknown };
+      if (!colRes.ok) return { status: 200, body: { success: true, values: [], total: 0, missingSheet: true } };
+      const n = (col.values || []).length; // gồm dòng tiêu đề
+      if (n <= 1) return { status: 200, body: { success: true, values: [], total: 0 } };
+      const start = Math.max(2, n - HISTORY_LIMIT + 1);
+      const res = await fetch(`${api}/values/${encodeURIComponent(`'LICH_SU_THAO_TAC'!A${start}:L${n}`)}`, auth);
+      const data = (await res.json()) as { values?: unknown[][] };
+      if (!res.ok) return { status: 500, body: { success: false, error: data } };
+      return { status: 200, body: { success: true, values: data.values || [], total: n - 1 } };
+    }
+
     if (method === 'POST' && path === '/api/google-sheets/sync-all') {
       const token = await getAccessToken(cfg);
       const batchData = buildSheetTables(((await readJson()) || {}) as SheetSyncBody);

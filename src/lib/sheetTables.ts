@@ -11,7 +11,6 @@ export interface SheetSyncBody {
   debtRecords?: any[];
   inventory?: any[];
   employees?: any[];
-  auditLogs?: any[];
   /** Tồn ngày: { 'YYYY-MM-DD': DailyStockRecord[] } */
   dailyStock?: Record<string, any[]>;
   /** Phân quyền: quyền module & quyền bảng chi tiết đơn theo từng nhân viên */
@@ -305,25 +304,7 @@ export function buildSheetTables(body: SheetSyncBody): SheetTable[] {
     });
   }
 
-  // 11. LICH_SU_THAO_TAC
-  if (body.auditLogs) {
-    const rows = body.auditLogs.map((l) => [
-      l.id || '',
-      l.timestamp ? toSheetDateTime(l.timestamp) : '',
-      l.performerName || '',
-      l.performerCode || '',
-      l.performerRole || '',
-      l.actionLabel || l.action || '',
-      l.orderCode || '',
-      l.distributorName || '',
-      l.summary || '',
-      l.details || '',
-    ]);
-    batchData.push({
-      range: 'LICH_SU_THAO_TAC!A2:J' + Math.max(2, rows.length + 1),
-      values: rows.length > 0 ? rows : [['', '', '', '', '', '', '', '', '', '']],
-    });
-  }
+  // 11. LICH_SU_THAO_TAC: ghi riêng, chỉ thêm dòng (xem src/lib/auditSheetSync.ts)
 
   // 12. TON_NGAY (8 cột A–H: id, Ngày, Mã hoa, Tên hoa, Tồn cuối, Thực nhập NCC, Tồn đầu sửa tay, Ghi chú)
   if (body.dailyStock) {
