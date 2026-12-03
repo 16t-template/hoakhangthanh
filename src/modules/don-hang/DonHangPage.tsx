@@ -32,6 +32,7 @@ import { checkCustomerOverdueDebt } from '@/lib/debtCheck';
 import { computeAllOrdersVirtualDebt, formatOldDebtDisplay } from '@/lib/orderDebtHelper';
 import { useColumnSettings } from '@/hooks/useColumnSettings';
 import { useUserPermissions } from '@/stores/permissionStore';
+import { useAuthStore, isUserAdmin } from '@/stores/auth';
 import { DonHangFormModal } from './DonHangFormModal';
 import { DonHangDetailModal } from './DonHangDetailModal';
 import { DonHangStats } from './DonHangStats';
@@ -72,6 +73,11 @@ export default function DonHangPage() {
   }, [orders, debtRecords, distributors]);
 
   const [activeTab, setActiveTab] = useState<Tab>('danhsach');
+  // Lịch sử thao tác đơn hàng: chỉ admin được xem
+  const isAdmin = isUserAdmin(useAuthStore((s) => s.user));
+  useEffect(() => {
+    if (!isAdmin && activeTab === 'lichsu') setActiveTab('danhsach');
+  }, [isAdmin, activeTab]);
   const [searchTerm, setSearchTerm] = useState('');
 
   // Filters
@@ -612,7 +618,7 @@ export default function DonHangPage() {
           tabs={[
             { id: 'danhsach', label: 'Danh sách đơn hàng', icon: List },
             { id: 'thongke', label: 'Báo cáo & Thống kê đơn', icon: ChartColumn },
-            { id: 'lichsu', label: 'Lịch sử thao tác', icon: History },
+            ...(isAdmin ? [{ id: 'lichsu' as Tab, label: 'Lịch sử thao tác', icon: History }] : []),
           ]}
           activeTab={activeTab}
           onChange={setActiveTab}
@@ -789,7 +795,7 @@ export default function DonHangPage() {
         </div>
       )}
 
-      {activeTab === 'lichsu' && (
+      {activeTab === 'lichsu' && isAdmin && (
         <div className="flex-1 min-h-0 flex flex-col">
           <DonHangLichSu />
         </div>
