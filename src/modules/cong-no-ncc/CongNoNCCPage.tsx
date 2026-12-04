@@ -341,52 +341,6 @@ export default function CongNoNCCPage() {
     suppliers,
   ]);
 
-  // Thống kê nhanh tóm tắt
-  const summaryStats = useMemo(() => {
-    let totalImport = 0; // Chi: phát sinh nhập hoa nợ vườn
-    let totalPaid = 0; // Thu: chi trả tiền cho vườn
-    let totalAmount = 0;
-
-    filteredData.forEach((r) => {
-      const isThu = r.type === 'thu' || ((r.decreaseAmount || 0) > 0 && (r.increaseAmount || 0) === 0);
-      const amt =
-        r.amount !== undefined ? r.amount : isThu ? r.decreaseAmount || 0 : r.increaseAmount || 0;
-
-      if (isThu) {
-        totalPaid += amt;
-      } else {
-        totalImport += amt;
-      }
-      totalAmount += amt;
-    });
-
-    const partnersInView = Array.from(new Set(filteredData.map((r) => r.partnerId || r.partnerCode)));
-    let totalRemainingDebt = 0;
-
-    partnersInView.forEach((pId) => {
-      const s = suppliers.find((x) => x.id === pId || x.code === pId);
-      const baseDebt = s?.oldDebt || 0;
-      const pRows = filteredData.filter((r) => r.partnerId === pId || r.partnerCode === pId);
-      let pImport = 0;
-      let pPaid = 0;
-      pRows.forEach((r) => {
-        const isThu = r.type === 'thu' || ((r.decreaseAmount || 0) > 0 && (r.increaseAmount || 0) === 0);
-        const amt =
-          r.amount !== undefined ? r.amount : isThu ? r.decreaseAmount || 0 : r.increaseAmount || 0;
-        if (isThu) pPaid += amt;
-        else pImport += amt;
-      });
-      totalRemainingDebt += baseDebt + pImport - pPaid;
-    });
-
-    return {
-      totalImport,
-      totalPaid,
-      totalAmount,
-      totalRemainingDebt,
-      count: filteredData.length,
-    };
-  }, [filteredData, suppliers]);
 
   // Dữ liệu cho Tab Tổng hợp NCC
   const filteredTongHopSuppliers = useMemo(() => {
@@ -1113,19 +1067,6 @@ export default function CongNoNCCPage() {
                   </button>
                 </div>
               </div>
-
-              {/* Tóm tắt chỉ số nhanh */}
-              <div className="flex items-center gap-3 text-xs font-mono">
-                <span className="text-orange-600 font-bold">
-                  Mua hàng: +{formatNumber(summaryStats.totalImport)}
-                </span>
-                <span className="text-emerald-600 font-bold">
-                  Đã trả nợ: -{formatNumber(summaryStats.totalPaid)}
-                </span>
-                <span className="text-rose-600 font-extrabold bg-rose-50 dark:bg-rose-950/40 px-2 py-0.5 rounded border border-rose-200">
-                  Dư nợ: {formatNumber(summaryStats.totalRemainingDebt)} đ
-                </span>
-              </div>
             </div>
           </div>
 
@@ -1166,20 +1107,19 @@ export default function CongNoNCCPage() {
                   variant="outline"
                   size="sm"
                   onClick={handleSyncFromOrders}
-                  className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-                  title="Tự động đồng bộ số dư công nợ từ tất cả đơn đặt hoa NCC"
+                  className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
+                  title="Đồng bộ đơn nhập: tự động đồng bộ số dư công nợ từ tất cả đơn đặt hoa NCC"
                 >
-                  <RefreshCw size={13} />
-                  <span className="hidden sm:inline">Đồng bộ đơn nhập</span>
+                  <RefreshCw size={14} />
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={handleExportExcelLedger}
-                  className="h-8 gap-1.5 text-xs"
+                  className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
+                  title="Xuất Excel"
                 >
-                  <Download size={13} />
-                  <span className="hidden sm:inline">Xuất Excel</span>
+                  <Download size={14} />
                 </Button>
                 {perms.create && (
                   <Button
