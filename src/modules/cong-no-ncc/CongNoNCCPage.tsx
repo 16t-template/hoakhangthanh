@@ -123,6 +123,8 @@ export default function CongNoNCCPage() {
   // State cho Tab Tổng hợp
   const [tongHopSearch, setTongHopSearch] = useState('');
   const [tongHopDebtFilter, setTongHopDebtFilter] = useState<'all' | 'has_debt' | 'zero_debt'>('all');
+  // Sắp xếp bảng Tổng hợp: '' = mặc định, còn lại = '<trường>:<desc|asc>'
+  const [tongHopSort, setTongHopSort] = useState('');
 
   // Tự động đồng bộ đơn nhập sang sổ công nợ khi mở trang
   useEffect(() => {
@@ -388,7 +390,7 @@ export default function CongNoNCCPage() {
 
   // Dữ liệu cho Tab Tổng hợp NCC
   const filteredTongHopSuppliers = useMemo(() => {
-    return enrichedSuppliers.filter((s) => {
+    const list = enrichedSuppliers.filter((s) => {
       if (tongHopDebtFilter === 'has_debt' && (s.finalDebt || 0) <= 0) return false;
       if (tongHopDebtFilter === 'zero_debt' && (s.finalDebt || 0) > 0) return false;
 
@@ -403,7 +405,11 @@ export default function CongNoNCCPage() {
 
       return true;
     });
-  }, [enrichedSuppliers, tongHopDebtFilter, tongHopSearch]);
+    if (!tongHopSort) return list;
+    const [field, dir] = tongHopSort.split(':') as ['finalDebt' | 'importAmount' | 'paidAmount' | 'oldDebt', string];
+    const sign = dir === 'asc' ? 1 : -1;
+    return [...list].sort((a, b) => sign * ((a[field] || 0) - (b[field] || 0)));
+  }, [enrichedSuppliers, tongHopDebtFilter, tongHopSearch, tongHopSort]);
 
   // Chọn dòng
   const handleToggleSelection = (id: string) => {
@@ -814,8 +820,8 @@ export default function CongNoNCCPage() {
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           {/* Toolbar Tổng hợp */}
           <div className="p-3 sm:p-4 bg-card/40 border-b border-border/60 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 flex-1 min-w-[240px]">
-              <div className="relative flex-1 max-w-sm">
+            <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+              <div className="relative flex-1 min-w-[160px] max-w-sm">
                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <input
                   type="text"
@@ -839,6 +845,21 @@ export default function CongNoNCCPage() {
                 <option value="zero_debt">
                   Hết nợ ({enrichedSuppliers.filter((s) => (s.finalDebt || 0) <= 0).length} NCC)
                 </option>
+              </select>
+
+              {/* Sắp xếp */}
+              <select
+                value={tongHopSort}
+                onChange={(e) => setTongHopSort(e.target.value)}
+                title="Sắp xếp"
+                className={`h-8 px-2.5 text-xs bg-background border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary ${tongHopSort ? 'border-primary text-primary font-semibold' : 'border-border text-foreground'}`}
+              >
+                <option value="">Sắp xếp: Mặc định</option>
+                <option value="finalDebt:desc">Còn nợ: cao → thấp</option>
+                <option value="finalDebt:asc">Còn nợ: thấp → cao</option>
+                <option value="importAmount:desc">Tiền mua hàng: cao → thấp</option>
+                <option value="paidAmount:desc">Đã trả nợ: cao → thấp</option>
+                <option value="oldDebt:desc">Nợ cũ: cao → thấp</option>
               </select>
             </div>
 

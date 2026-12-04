@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Pin, Sigma } from 'lucide-react';
+import { ArrowDown, ArrowDownUp, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Pin, Sigma } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { MAX_COLUMN_WIDTH, type ColumnDef, type SortDirection, type SortState } from '@/stores/createListStore';
 import { EmptyState, Spinner } from '@/components/ui/Feedback';
@@ -473,6 +473,24 @@ export function DataTable<T>({
     [onSort, activeSort, onPageChange],
   );
 
+  // Điện thoại không có tiêu đề cột để bấm → chọn cột + chiều sắp xếp bằng ô riêng
+  const setSortTo = useCallback(
+    (column: string | null, direction: SortDirection) => {
+      const col = column && direction ? column : null;
+      const dir = col ? direction : null;
+      if (onSort) onSort(col, dir);
+      else {
+        setInternalSort({ column: col, direction: dir });
+        onPageChange?.(1);
+      }
+    },
+    [onSort, onPageChange],
+  );
+  const mobileSortCols = useMemo(
+    () => visible.filter((c) => c.id !== 'actions' && c.id !== 'select' && c.label),
+    [visible],
+  );
+
   const resizing = useRef<{ colId: string; startX: number; startW: number } | null>(null);
   const startResize = useCallback(
     (e: React.MouseEvent, colId: string, startW: number) => {
@@ -800,6 +818,36 @@ export function DataTable<T>({
           </table>
         </div>
       </div>
+
+      {data.length > 1 && mobileSortCols.length > 0 && (
+        <div className="md:hidden shrink-0 flex items-center gap-2 px-3 pt-2 pb-1">
+          <ArrowDownUp size={14} className="text-muted-foreground shrink-0" />
+          <span className="text-xs text-muted-foreground shrink-0">Sắp xếp:</span>
+          <select
+            value={activeSort.column && activeSort.direction ? activeSort.column : ''}
+            onChange={(e) => setSortTo(e.target.value || null, e.target.value ? activeSort.direction || 'desc' : null)}
+            className="h-8 min-w-0 flex-1 rounded-lg border border-border/60 bg-muted/40 px-2 text-sm text-foreground"
+          >
+            <option value="">Mặc định</option>
+            {mobileSortCols.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+          {activeSort.column && activeSort.direction && (
+            <button
+              type="button"
+              onClick={() => setSortTo(activeSort.column, activeSort.direction === 'desc' ? 'asc' : 'desc')}
+              className="h-8 shrink-0 flex items-center gap-1 rounded-lg border border-primary/40 bg-primary/5 px-2.5 text-xs font-semibold text-primary"
+              title="Đổi chiều sắp xếp"
+            >
+              {activeSort.direction === 'desc' ? <ArrowDown size={13} /> : <ArrowUp size={13} />}
+              {activeSort.direction === 'desc' ? 'Lớn → Bé' : 'Bé → Lớn'}
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="md:hidden flex-1 min-h-0 space-y-3 overflow-y-auto pb-3 px-3 pt-1">
         {data.length === 0 ? (
