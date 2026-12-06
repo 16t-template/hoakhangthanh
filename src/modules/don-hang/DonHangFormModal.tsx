@@ -436,6 +436,19 @@ export function DonHangFormModal({ isOpen, onClose, orderToEdit }: Props) {
   const [quickSearch, setQuickSearch] = useState('');
   const [isQuickSearchOpen, setIsQuickSearchOpen] = useState(false);
   const quickSearchRef = useRef<HTMLDivElement | null>(null);
+  const quickInputRef = useRef<HTMLInputElement | null>(null);
+  const [quickActiveIdx, setQuickActiveIdx] = useState(0);
+  // Sau khi thêm hoa: đưa con trỏ vào ô số lượng của dòng đó
+  const focusQtyOfRow = (rowIdx: number) => {
+    setTimeout(() => {
+      const el = document.querySelector<HTMLInputElement>(`[data-qty-row="${rowIdx}"] input`);
+      if (el) {
+        el.scrollIntoView({ block: 'nearest' });
+        el.focus();
+        el.select();
+      }
+    }, 60);
+  };
 
   // Popover chọn hoa từng dòng (Row Flower Picker với position: fixed)
   const [activeRowIdx, setActiveRowIdx] = useState<number | null>(null);
@@ -770,6 +783,7 @@ export function DonHangFormModal({ isOpen, onClose, orderToEdit }: Props) {
       toast.success(`Đã chọn ${fl.name}`);
       setQuickSearch('');
       setIsQuickSearchOpen(false);
+      focusQtyOfRow(emptyRowIdx);
       return;
     }
 
@@ -780,6 +794,7 @@ export function DonHangFormModal({ isOpen, onClose, orderToEdit }: Props) {
       const newQty = (current.quantity || 0) + 50;
       handleQuantityChange(existingIdx, newQty);
       toast.info(`Đã tăng số lượng ${fl.name} lên ${newQty.toLocaleString('vi-VN')}`);
+      focusQtyOfRow(existingIdx);
     } else {
       // Thêm mới hoa vào bảng (để trống số lượng cho user tự nhập)
       const qty = 0;
@@ -805,6 +820,7 @@ export function DonHangFormModal({ isOpen, onClose, orderToEdit }: Props) {
         },
       ]);
       toast.success(`Đã thêm ${fl.name} vào đơn hàng`);
+      focusQtyOfRow(items.length);
     }
     setQuickSearch('');
     setIsQuickSearchOpen(false);
@@ -1112,82 +1128,6 @@ export function DonHangFormModal({ isOpen, onClose, orderToEdit }: Props) {
               )}
             </div>
 
-            {/* THANH TÌM KIẾM NHANH & THÊM HOA VÀO ĐƠN - ĐẶT NGOÀI BẢNG KHÔNG BỊ CLIPPED */}
-            {(orderToEdit ? itemRights.actions.edit : itemRights.actions.create) && (
-              <div className="relative" ref={quickSearchRef}>
-                <div className="relative">
-                  <Search size={14} className="absolute left-3 top-2.5 text-muted-foreground pointer-events-none" />
-                  <input
-                    type="text"
-                    value={quickSearch}
-                    onChange={(e) => {
-                      setQuickSearch(e.target.value);
-                      setIsQuickSearchOpen(true);
-                    }}
-                    onFocus={() => setIsQuickSearchOpen(true)}
-                    placeholder="🔍 Gõ tên hoặc mã hoa để thêm nhanh (VD: Hồng, Baby, Cúc, HH-DO-01...)"
-                    className="w-full h-9 pl-9 pr-8 rounded-xl border border-primary/40 bg-card text-xs font-semibold text-foreground placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none shadow-xs"
-                  />
-                  {quickSearch && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setQuickSearch('');
-                        setIsQuickSearchOpen(false);
-                      }}
-                      className="absolute right-2.5 top-2.5 text-muted-foreground hover:text-foreground"
-                    >
-                      <X size={14} />
-                    </button>
-                  )}
-                </div>
-
-                {/* Dropdown gợi ý hoa khi tìm kiếm nhanh */}
-                {isQuickSearchOpen && (
-                  <div className="absolute left-0 right-0 top-full mt-1.5 z-40 max-h-72 overflow-y-auto rounded-xl border border-border bg-card shadow-2xl divide-y divide-border/60">
-                    <div className="p-2 text-[11px] font-bold text-muted-foreground bg-muted/60 flex items-center justify-between">
-                      <span>Gợi ý hoa ({quickFilteredFlowers.length} loại)</span>
-                      <span className="text-[10px] text-primary font-normal">Nhấn để thêm vào đơn</span>
-                    </div>
-                    {quickFilteredFlowers.length === 0 ? (
-                      <div className="p-4 text-xs text-muted-foreground text-center">
-                        Không tìm thấy loại hoa nào phù hợp với "{quickSearch}"
-                      </div>
-                    ) : (
-                      quickFilteredFlowers.map((fl) => (
-                        <button
-                          type="button"
-                          key={fl.id}
-                          onClick={() => handleQuickAddFlower(fl)}
-                          className="w-full text-left p-2.5 hover:bg-primary/5 flex items-center justify-between gap-3 transition-colors border-b border-border/30 last:border-b-0"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="text-foreground font-semibold text-xs flex items-center gap-2">
-                              <span className="px-1.5 py-0.5 rounded font-mono text-primary font-bold bg-primary/10 text-[11px] shrink-0">{fl.code}</span>
-                              <span className="text-sm font-bold text-foreground truncate">{fl.name}</span>
-                            </div>
-                            <div className="flex items-center gap-2 text-[11px] text-muted-foreground mt-1 flex-wrap">
-                              <span>
-                                Tồn kho: <strong className={fl.stock < 100 ? 'text-amber-600' : 'text-foreground font-mono'}>{formatNumber(fl.stock)}</strong>
-                              </span>
-                              {fl.customName && (
-                                <span className="flex items-center gap-1">
-                                  <span className="text-muted-foreground/60">•</span>
-                                  <span className="text-primary font-semibold bg-primary/10 px-1.5 py-0.5 rounded text-[11px]">
-                                    Tên riêng: {fl.customName}
-                                  </span>
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </button>
-                      ))
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
             {/* 3 TABS CHỌN CHẾ ĐỘ XEM: TẤT CẢ, GIÁ BÁN, GIÁ NHẬP */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
               <div className="flex items-center gap-1.5 p-1 rounded-xl bg-muted/60 border border-border shadow-2xs">
@@ -1364,7 +1304,17 @@ export function DonHangFormModal({ isOpen, onClose, orderToEdit }: Props) {
                       </td>
 
                       {/* Số lượng - không khung bao quanh, ô kẻ khung liền mạch */}
-                      <td className="border border-border/70 p-0 w-28 min-w-[110px]">
+                      <td
+                        className="border border-border/70 p-0 w-28 min-w-[110px]"
+                        data-qty-row={idx}
+                        onKeyDown={(e) => {
+                          // Enter ở ô số lượng → quay lại ô tìm hoa dưới bảng để thêm hoa tiếp (không lưu đơn)
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            quickInputRef.current?.focus();
+                          }
+                        }}
+                      >
                         <FormattedNumberInput
                           value={item.quantity}
                           onChange={(val) => handleQuantityChange(idx, val)}
@@ -1501,6 +1451,103 @@ export function DonHangFormModal({ isOpen, onClose, orderToEdit }: Props) {
                 </tfoot>
               </table>
             </div>
+
+            {/* THANH TÌM KIẾM NHANH & THÊM HOA — đặt NGAY DƯỚI BẢNG: gõ hoa → Enter → nhập số lượng → Enter → gõ hoa tiếp */}
+            {(orderToEdit ? itemRights.actions.edit : itemRights.actions.create) && (
+              <div className="relative mt-2" ref={quickSearchRef}>
+                <div className="relative">
+                  <Search size={15} className="absolute left-3 top-3 text-primary pointer-events-none" />
+                  <input
+                    ref={quickInputRef}
+                    type="text"
+                    value={quickSearch}
+                    onChange={(e) => {
+                      setQuickSearch(e.target.value);
+                      setIsQuickSearchOpen(!!e.target.value.trim());
+                      setQuickActiveIdx(0);
+                    }}
+                    onFocus={() => quickSearch.trim() && setIsQuickSearchOpen(true)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        setIsQuickSearchOpen(true);
+                        setQuickActiveIdx((i) => Math.min(i + 1, Math.max(0, quickFilteredFlowers.length - 1)));
+                      } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        setQuickActiveIdx((i) => Math.max(0, i - 1));
+                      } else if (e.key === 'Enter') {
+                        // Enter không lưu đơn: chọn hoa đang sáng rồi nhảy sang ô số lượng
+                        e.preventDefault();
+                        const fl = quickFilteredFlowers[quickActiveIdx] || quickFilteredFlowers[0];
+                        if (fl && quickSearch.trim()) handleQuickAddFlower(fl);
+                      } else if (e.key === 'Escape') {
+                        setIsQuickSearchOpen(false);
+                      }
+                    }}
+                    placeholder="🔍 Gõ tên hoặc mã hoa để thêm (VD: Hồng, Baby, Cúc...) → Enter → nhập số lượng → Enter để thêm hoa tiếp"
+                    className="w-full h-10 pl-9 pr-8 rounded-xl border-2 border-primary/50 bg-card text-sm font-semibold text-foreground placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none shadow-xs"
+                  />
+                  {quickSearch && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuickSearch('');
+                        setIsQuickSearchOpen(false);
+                      }}
+                      className="absolute right-2.5 top-3 text-muted-foreground hover:text-foreground"
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                </div>
+
+                {/* Dropdown gợi ý hoa khi tìm kiếm nhanh */}
+                {isQuickSearchOpen && (
+                  <div className="absolute left-0 right-0 bottom-full mb-1.5 z-40 max-h-72 overflow-y-auto rounded-xl border border-border bg-card shadow-2xl divide-y divide-border/60">
+                    <div className="p-2 text-[11px] font-bold text-muted-foreground bg-muted/60 flex items-center justify-between">
+                      <span>Gợi ý hoa ({quickFilteredFlowers.length} loại)</span>
+                      <span className="text-[10px] text-primary font-normal">↑↓ chọn • Enter để thêm vào đơn</span>
+                    </div>
+                    {quickFilteredFlowers.length === 0 ? (
+                      <div className="p-4 text-xs text-muted-foreground text-center">
+                        Không tìm thấy loại hoa nào phù hợp với "{quickSearch}"
+                      </div>
+                    ) : (
+                      quickFilteredFlowers.map((fl, fi) => (
+                        <button
+                          type="button"
+                          key={fl.id}
+                          onClick={() => handleQuickAddFlower(fl)}
+                          onMouseEnter={() => setQuickActiveIdx(fi)}
+                          className={`w-full text-left p-2.5 hover:bg-primary/5 ${fi === quickActiveIdx ? 'bg-primary/10' : ''} flex items-center justify-between gap-3 transition-colors border-b border-border/30 last:border-b-0`}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="text-foreground font-semibold text-xs flex items-center gap-2">
+                              <span className="px-1.5 py-0.5 rounded font-mono text-primary font-bold bg-primary/10 text-[11px] shrink-0">{fl.code}</span>
+                              <span className="text-sm font-bold text-foreground truncate">{fl.name}</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-[11px] text-muted-foreground mt-1 flex-wrap">
+                              <span>
+                                Tồn kho: <strong className={fl.stock < 100 ? 'text-amber-600' : 'text-foreground font-mono'}>{formatNumber(fl.stock)}</strong>
+                              </span>
+                              {fl.customName && (
+                                <span className="flex items-center gap-1">
+                                  <span className="text-muted-foreground/60">•</span>
+                                  <span className="text-primary font-semibold bg-primary/10 px-1.5 py-0.5 rounded text-[11px]">
+                                    Tên riêng: {fl.customName}
+                                  </span>
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
           </div>
 
           {/* KHỐI TỔNG KẾT TÀI CHÍNH & THANH TOÁN */}
