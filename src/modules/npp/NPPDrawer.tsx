@@ -171,11 +171,11 @@ export function NPPDrawer({ isOpen, onClose, distributor, mode = 'create' }: Pro
       const dateB = normalizeToISODate(b.date);
       const dc = dateA.localeCompare(dateB);
       if (dc !== 0) return dc;
-      // Cùng ngày: Chi (Bán hoa nợ) trước, Thu (Trả nợ) sau
+      // Cùng ngày: khách trả (Thu) trừ trước, rồi mới tính đơn bán (khớp công nợ cũ trên đơn hàng)
       const aIsThu = a.type === 'thu' || ((a.decreaseAmount || 0) > 0 && (a.increaseAmount || 0) === 0);
       const bIsThu = b.type === 'thu' || ((b.decreaseAmount || 0) > 0 && (b.increaseAmount || 0) === 0);
-      if (!aIsThu && bIsThu) return -1;
-      if (aIsThu && !bIsThu) return 1;
+      if (aIsThu && !bIsThu) return -1;
+      if (!aIsThu && bIsThu) return 1;
       return (a.id || '').localeCompare(b.id || '');
     });
 
@@ -210,8 +210,9 @@ export function NPPDrawer({ isOpen, onClose, distributor, mode = 'create' }: Pro
       if (dc !== 0) return dc;
       const aIsThu = a.type === 'thu' || ((a.decreaseAmount || 0) > 0 && (a.increaseAmount || 0) === 0);
       const bIsThu = b.type === 'thu' || ((b.decreaseAmount || 0) > 0 && (b.increaseAmount || 0) === 0);
-      if (aIsThu && !bIsThu) return -1;
-      if (!aIsThu && bIsThu) return 1;
+      // cùng ngày: đơn bán (xảy ra sau) ở trên, dòng thu ở dưới
+      if (aIsThu && !bIsThu) return 1;
+      if (!aIsThu && bIsThu) return -1;
       return (b.id || '').localeCompare(a.id || '');
     });
   }, [records, distributor]);

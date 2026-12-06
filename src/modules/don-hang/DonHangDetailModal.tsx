@@ -11,7 +11,8 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Drawer';
-import { useDebtStore, useOrderStore } from '@/stores/hoaKhangThanhStore';
+import { useDebtStore, useDistributorStore, useOrderStore } from '@/stores/hoaKhangThanhStore';
+import { computeAllOrdersVirtualDebt } from '@/lib/orderDebtHelper';
 import { useAuthStore } from '@/stores/auth';
 import { usePermissionStore } from '@/stores/permissionStore';
 import type { Order } from '@/types/hoaKhangThanh';
@@ -25,9 +26,18 @@ interface Props {
   onEdit?: (order: Order) => void;
 }
 
-export function DonHangDetailModal({ order, onClose, onEdit }: Props) {
+export function DonHangDetailModal({ order: rawOrder, onClose, onEdit }: Props) {
   const { orders } = useOrderStore();
   const debtRecords = useDebtStore((s) => s.records);
+  const distributors = useDistributorStore((s) => s.distributors);
+
+  // Công nợ cũ / Tổng thanh toán luôn tính lại theo sổ công nợ hiện tại (không dùng số lưu lúc tạo đơn),
+  // để khoản khách trả ghi sau vẫn được trừ vào đơn — dùng chung cho chi tiết, phiếu in và link mở tab mới.
+  const order = useMemo(() => {
+    if (!rawOrder) return rawOrder;
+    const v = computeAllOrdersVirtualDebt(orders, debtRecords, distributors).get(rawOrder.id);
+    return v ? { ...rawOrder, oldDebt: v.oldDebt, totalPayment: v.totalPayment } : rawOrder;
+  }, [rawOrder, orders, debtRecords, distributors]);
   const currentUser = useAuthStore((s) => s.user);
   const getOrderItemRights = usePermissionStore((s) => s.getOrderItemRights);
 

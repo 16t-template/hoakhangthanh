@@ -188,8 +188,10 @@ export function computeAllOrdersVirtualDebt(
     // Sắp xếp dòng thời gian theo trình tự cũ nhất -> mới nhất
     allTimelineEntries.sort((a, b) => {
       if (a.dateTime !== b.dateTime) return a.dateTime - b.dateTime;
-      if (!a.isThu && b.isThu) return -1;
-      if (a.isThu && !b.isThu) return 1;
+      // Cùng ngày: tiền khách trả được trừ TRƯỚC, rồi mới tính đơn hàng
+      // (khách trả nợ cũ khi lấy hàng → công nợ cũ của đơn đã trừ khoản vừa trả)
+      if (a.isThu && !b.isThu) return -1;
+      if (!a.isThu && b.isThu) return 1;
       return (a.orderCode || a.id).localeCompare(b.orderCode || b.id, undefined, { numeric: true });
     });
 
@@ -316,8 +318,9 @@ export function getDistributorDebtAsOfDate(
 
   entries.sort((a, b) => {
     if (a.dateTime !== b.dateTime) return a.dateTime - b.dateTime;
-    if (!a.isThu && b.isThu) return -1;
-    if (a.isThu && !b.isThu) return 1;
+    // Cùng ngày: tiền khách trả được trừ TRƯỚC đơn hàng (giống computeAllOrdersVirtualDebt)
+    if (a.isThu && !b.isThu) return -1;
+    if (!a.isThu && b.isThu) return 1;
     return (a.orderCode || '').localeCompare(b.orderCode || '', undefined, { numeric: true });
   });
 

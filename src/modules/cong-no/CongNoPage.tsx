@@ -357,11 +357,13 @@ export default function CongNoPage() {
       const chronological = [...pRows].sort((a, b) => {
         const dc = a.date.localeCompare(b.date);
         if (dc !== 0) return dc;
-        // Cùng ngày: Chi (bán hàng nợ) trước, Thu (trả nợ) sau
+        // Cùng ngày — NPP: khách trả (Thu) trừ trước rồi mới tính đơn bán (khớp công nợ cũ trên đơn hàng)
+        //            — NCC: Mua (Chi) trước, Trả (Thu) sau
         const aIsThu = a.type === 'thu' || ((a.decreaseAmount || 0) > 0 && (a.increaseAmount || 0) === 0);
         const bIsThu = b.type === 'thu' || ((b.decreaseAmount || 0) > 0 && (b.increaseAmount || 0) === 0);
-        if (!aIsThu && bIsThu) return -1;
-        if (aIsThu && !bIsThu) return 1;
+        const thuFirst = activeTab === 'npp' ? -1 : 1;
+        if (aIsThu && !bIsThu) return thuFirst;
+        if (!aIsThu && bIsThu) return -thuFirst;
         return a.id.localeCompare(b.id);
       });
 
@@ -385,11 +387,12 @@ export default function CongNoPage() {
     return finalRowsWithVirtualDebt.sort((a, b) => {
       const dc = b.date.localeCompare(a.date);
       if (dc !== 0) return dc;
-      // Cùng ngày: Dòng Thu (sau khi trả) hiển thị trên, dòng Chi ở dưới
+      // Cùng ngày: dòng xảy ra sau hiển thị trên (NPP: đơn bán trên, dòng thu dưới; NCC: ngược lại)
       const aIsThu = a.type === 'thu' || ((a.decreaseAmount || 0) > 0 && (a.increaseAmount || 0) === 0);
       const bIsThu = b.type === 'thu' || ((b.decreaseAmount || 0) > 0 && (b.increaseAmount || 0) === 0);
-      if (aIsThu && !bIsThu) return -1;
-      if (!aIsThu && bIsThu) return 1;
+      const thuOnTop = activeTab === 'npp' ? 1 : -1;
+      if (aIsThu && !bIsThu) return thuOnTop;
+      if (!aIsThu && bIsThu) return -thuOnTop;
       return b.id.localeCompare(a.id);
     });
   }, [records, activeTab, selectedPartnerId, entryTypeFilter, txnTypeFilter, startDate, endDate, searchTerm, distributors, suppliers]);
