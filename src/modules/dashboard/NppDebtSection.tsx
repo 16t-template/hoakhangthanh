@@ -2,6 +2,7 @@ import dayjs from 'dayjs';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Receipt, Store } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { removeVietnameseTones } from '@/components/ui/PartnerAutocomplete';
 import {
     getOrderTotal,
@@ -32,6 +33,8 @@ interface Props {
   search: string;
   groupBy: 'day' | 'month';
   rangeLabel: string;
+  /** Tiền nhập (vốn nhập) của các đơn bán theo lọc */
+  importCost: number;
 }
 
 /**
@@ -39,7 +42,7 @@ interface Props {
  * - Công nợ cuối: tính trên toàn bộ dữ liệu (giống trang Danh sách NPP / Công nợ NPP).
  * - Bán / Thu trong kỳ: chỉ tính trong khoảng ngày đang lọc ở Dashboard.
  */
-export function NppDebtSection({ range, nppName, search, groupBy, rangeLabel }: Props) {
+export function NppDebtSection({ range, nppName, search, groupBy, rangeLabel, importCost }: Props) {
   const navigate = useNavigate();
   const orders = useOrderStore((s) => s.orders);
   const debtRecords = useDebtStore((s) => s.records);
@@ -183,6 +186,20 @@ export function NppDebtSection({ range, nppName, search, groupBy, rangeLabel }: 
     return { rows: shown, periods, sum, periodSum };
   }, [orders, debtRecords, distributors, range, nppName, search, groupBy]);
 
+  // Tiền mua NCC trong kỳ: lấy từ sổ Công nợ NCC (các dòng Mua hàng (+)), giống trang Công nợ NCC
+  const nccBuy = useMemo(() => {
+    let total = 0;
+    for (const r of debtRecords) {
+      if (r.partnerType !== 'ncc' || isThu(r)) continue;
+      const day = ymd(r.date);
+      if (range.from && day < range.from) continue;
+      if (range.to && day > range.to) continue;
+      total += r.amount !== undefined ? r.amount : r.increaseAmount || 0;
+    }
+    return total;
+  }, [debtRecords, range]);
+  const nccGap = importCost - nccBuy;
+
   const today = dayjs().format('YYYY-MM-DD');
   const daysAgo = (d: string) => (d ? dayjs(today).diff(dayjs(d), 'day') : null);
   const periodLabel = (k: string) =>
@@ -201,6 +218,28 @@ export function NppDebtSection({ range, nppName, search, groupBy, rangeLabel }: 
         <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
           <Store size={18} className="text-purple-600" /> Công nợ Nhà phân phối
         </h2>
+        {/* Đối chiếu tiền nhập (vốn trên đơn bán) với tiền mua NCC (sổ Công nợ NCC) trong kỳ lọc */}
+        <div className="flex flex-wrap items-stretch gap-2">
+          <MiniStat
+            label="Tiền nhập"
+            value={fmtVND(importCost)}
+            title="Tổng vốn nhập của các đơn bán trong kỳ lọc"
+            cls="text-orange-600"
+          />
+          <MiniStat
+            label="Tiền mua NCC"
+            value={fmtVND(nccBuy)}
+            title="Tổng Mua hàng (+) trong sổ Công nợ NCC trong kỳ lọc"
+            cls="text-blue-600"
+          />
+          <MiniStat
+            label="Lệch NCC"
+            value={`${nccGap > 0 ? '+' : ''}${fmtVND(nccGap)}`}
+            title="Lệch NCC = Tiền nhập − Tiền mua NCC"
+            cls={nccGap === 0 ? 'text-emerald-600' : nccGap > 0 ? 'text-amber-600' : 'text-rose-600'}
+            highlight
+          />
+        </div>
         <span className="text-xs text-muted-foreground">Bán / thu theo kỳ lọc: {rangeLabel}</span>
       </div>
 
@@ -349,5 +388,32 @@ export function NppDebtSection({ range, nppName, search, groupBy, rangeLabel }: 
         </div>
       </div>
     </section>
+  );
+}
+
+function MiniStat({
+  label,
+  value,
+  title,
+  cls,
+  highlight,
+}: {
+  label: string;
+  value: string;
+  title: string;
+  cls: string;
+  highlight?: boolean;
+}) {
+  return (
+    <div
+      title={title}
+      className={cn(
+        'min-w-[150px] rounded-xl border px-3 py-1.5 shadow-sm',
+        highlight ? 'border-amber-300/70 bg-amber-50/60 dark:bg-amber-950/20' : 'border-border bg-card',
+      )}
+    >
+      <div className="text-[11px] font-medium text-muted-foreground">{label}</div>
+      <div className={cn('text-sm font-bold tabular-nums', cls)}>{value}</div>
+    </div>
   );
 }

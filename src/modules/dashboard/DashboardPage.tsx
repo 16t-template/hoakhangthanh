@@ -646,7 +646,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Dashboard NPP: công nợ theo từng NPP + phát sinh theo ngày / tháng */}
-      <NppDebtSection range={range} nppName={nppName} search={search} groupBy={groupBy} rangeLabel={rangeLabel} />
+      <NppDebtSection range={range} nppName={nppName} search={search} groupBy={groupBy} rangeLabel={rangeLabel} importCost={totals.cost} />
     </div>
   );
 }
