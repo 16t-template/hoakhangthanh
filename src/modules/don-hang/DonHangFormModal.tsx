@@ -51,6 +51,7 @@ function FormattedNumberInput({
   textColorClass = 'text-foreground',
   allowEmpty = false,
   showPriceSuggestions = false,
+  thousands = false,
   variant = 'default',
 }: {
   value: number;
@@ -60,6 +61,8 @@ function FormattedNumberInput({
   textColorClass?: string;
   allowEmpty?: boolean;
   showPriceSuggestions?: boolean;
+  /** Nhập theo nghìn đồng: gõ 90 → 90.000; gõ 2,5 → 2.500 (không hiện gợi ý) */
+  thousands?: boolean;
   variant?: 'default' | 'cell';
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -126,7 +129,25 @@ function FormattedNumberInput({
     inputRef.current?.focus();
   };
 
+  // Chế độ nghìn đồng: ô hiển thị số nghìn (90 = 90.000), dấu phẩy là phần lẻ (2,5 = 2.500)
+  const fmtK = (v: number) => (v / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 3 });
+  const handleChangeThousands = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const cleaned = e.target.value.replace(/[^\d,]/g, '');
+    if (cleaned === '') {
+      setLocalText('');
+      onChange(0);
+      return;
+    }
+    const commaAt = cleaned.indexOf(',');
+    const intDigits = (commaAt >= 0 ? cleaned.slice(0, commaAt) : cleaned).replace(/\D/g, '');
+    const decDigits = commaAt >= 0 ? cleaned.slice(commaAt + 1).replace(/\D/g, '').slice(0, 3) : '';
+    const intNum = intDigits ? parseInt(intDigits, 10) : 0;
+    setLocalText(`${intNum.toLocaleString('vi-VN')}${commaAt >= 0 ? `,${decDigits}` : ''}`);
+    onChange(Math.round((intNum + (decDigits ? parseFloat(`0.${decDigits}`) : 0)) * 1000));
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (thousands) return handleChangeThousands(e);
     const raw = e.target.value.replace(/\D/g, '');
     if (raw === '') {
       setLocalText('');
@@ -148,6 +169,12 @@ function FormattedNumberInput({
 
   const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
     setIsFocused(true);
+    if (thousands) {
+      setLocalText(value ? fmtK(value) : '');
+      setIsOpen(false);
+      e.target.select();
+      return;
+    }
     let currentRaw = 0;
     if (allowEmpty && (value === 0 || !value)) {
       setLocalText('');
@@ -176,6 +203,8 @@ function FormattedNumberInput({
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (!isOpen || suggestions.length === 0) {
       if (e.key === 'Enter') {
+        // Enter chỉ chốt số, không lưu cả đơn
+        e.preventDefault();
         e.currentTarget.blur();
       }
       return;
@@ -230,20 +259,36 @@ function FormattedNumberInput({
       ? `w-full h-full min-h-[46px] px-2.5 text-right font-mono font-bold text-xs bg-transparent border-0 rounded-none focus:bg-primary/5 focus:ring-1 focus:ring-inset focus:ring-primary focus:outline-none transition-colors`
       : `w-full h-8 px-2.5 text-right font-mono font-bold text-xs rounded border border-border bg-background focus:border-primary focus:ring-1 focus:ring-primary/20 focus:outline-none transition-colors`;
 
+  const inputEl = (
+    <input
+      ref={inputRef}
+      type="text"
+      inputMode={thousands ? 'decimal' : 'numeric'}
+      value={displayVal}
+      onChange={handleChange}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+      onKeyDown={handleKeyDown}
+      placeholder={placeholder}
+      title={thousands ? 'Nhập theo nghìn đồng: gõ 90 = 90.000 • gõ 2,5 = 2.500' : undefined}
+      className={`${inputBaseClass} ${textColorClass} ${className} ${thousands && isFocused ? 'pr-11' : ''}`}
+    />
+  );
+
   return (
     <>
-      <input
-        ref={inputRef}
-        type="text"
-        inputMode="numeric"
-        value={displayVal}
-        onChange={handleChange}
-        onFocus={handleFocus}
-        onBlur={handleBlur}
-        onKeyDown={handleKeyDown}
-        placeholder={placeholder}
-        className={`${inputBaseClass} ${textColorClass} ${className}`}
-      />
+      {thousands ? (
+        <div className="relative h-full">
+          {inputEl}
+          {isFocused && (
+            <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-xs font-bold text-muted-foreground/60">
+              .000
+            </span>
+          )}
+        </div>
+      ) : (
+        inputEl
+      )}
 
       {isOpen && coords && suggestions.length > 0 && createPortal(
         <div
@@ -1215,24 +1260,24 @@ export function DonHangFormModal({ isOpen, onClose, orderToEdit }: Props) {
                     <th className="border border-border/80 py-2.5 px-3 min-w-[300px]">Mặt hàng (Mã hoa • Tên hoa • Tồn)</th>
                     <th className="border border-border/80 py-2.5 px-2.5 text-right w-28 min-w-[110px] whitespace-nowrap">Số lượng</th>
 
-                    {/* Cột Giá nhập: Hiện ở tab Tất cả & Giá nhập nếu có quyền */}
-                    {itemRights.columns.costPrice && (tableTab === 'tat_ca' || tableTab === 'gia_nhap') && (
-                      <th className="border border-border/80 py-2.5 px-2.5 text-right w-32 min-w-[125px] whitespace-nowrap">Giá nhập</th>
-                    )}
-
                     {/* Cột Giá bán: Hiện ở tab Tất cả & Giá bán nếu có quyền */}
                     {itemRights.columns.unitPrice && (tableTab === 'tat_ca' || tableTab === 'gia_ban') && (
                       <th className="border border-border/80 py-2.5 px-2.5 text-right w-32 min-w-[125px] whitespace-nowrap">Giá bán</th>
                     )}
 
-                    {/* Cột TT Nhập: Hiện ở tab Tất cả & Giá nhập nếu có quyền */}
-                    {itemRights.columns.importTotal && (tableTab === 'tat_ca' || tableTab === 'gia_nhap') && (
-                      <th className="border border-border/80 py-2.5 px-2.5 text-right w-32 min-w-[120px] whitespace-nowrap">TT Nhập</th>
-                    )}
-
                     {/* Cột TT Bán: Hiện ở tab Tất cả & Giá bán nếu có quyền */}
                     {itemRights.columns.amount && (tableTab === 'tat_ca' || tableTab === 'gia_ban') && (
                       <th className="border border-border/80 py-2.5 px-2.5 text-right w-36 min-w-[130px] whitespace-nowrap">TT Bán</th>
+                    )}
+
+                    {/* Cột Giá nhập: Hiện ở tab Tất cả & Giá nhập nếu có quyền */}
+                    {itemRights.columns.costPrice && (tableTab === 'tat_ca' || tableTab === 'gia_nhap') && (
+                      <th className="border border-border/80 py-2.5 px-2.5 text-right w-32 min-w-[125px] whitespace-nowrap">Giá nhập</th>
+                    )}
+
+                    {/* Cột TT Nhập: Hiện ở tab Tất cả & Giá nhập nếu có quyền */}
+                    {itemRights.columns.importTotal && (tableTab === 'tat_ca' || tableTab === 'gia_nhap') && (
+                      <th className="border border-border/80 py-2.5 px-2.5 text-right w-32 min-w-[120px] whitespace-nowrap">TT Nhập</th>
                     )}
 
                     {/* Cột Lợi nhuận: Chỉ hiện ở tab Tất cả nếu có quyền */}
@@ -1324,21 +1369,6 @@ export function DonHangFormModal({ isOpen, onClose, orderToEdit }: Props) {
                         />
                       </td>
 
-                      {/* Giá nhập - không khung bao quanh, ô kẻ khung liền mạch */}
-                      {itemRights.columns.costPrice && (tableTab === 'tat_ca' || tableTab === 'gia_nhap') && (
-                        <td className="border border-border/70 p-0 w-32 min-w-[125px]">
-                          <FormattedNumberInput
-                            value={item.costPrice}
-                            onChange={(val) => handleCostPriceChange(idx, val)}
-                            textColorClass="text-muted-foreground"
-                            allowEmpty={true}
-                            placeholder="0"
-                            showPriceSuggestions={true}
-                            variant="cell"
-                          />
-                        </td>
-                      )}
-
                       {/* Giá bán - không khung bao quanh, ô kẻ khung liền mạch */}
                       {itemRights.columns.unitPrice && (tableTab === 'tat_ca' || tableTab === 'gia_ban') && (
                         <td className="border border-border/70 p-0 w-32 min-w-[125px]">
@@ -1348,7 +1378,29 @@ export function DonHangFormModal({ isOpen, onClose, orderToEdit }: Props) {
                             textColorClass="text-primary"
                             allowEmpty={true}
                             placeholder="0"
-                            showPriceSuggestions={true}
+                            thousands
+                            variant="cell"
+                          />
+                        </td>
+                      )}
+
+                      {/* TT Bán (Doanh thu) có dấu . */}
+                      {itemRights.columns.amount && (tableTab === 'tat_ca' || tableTab === 'gia_ban') && (
+                        <td className="border border-border/70 py-2 px-2.5 text-right font-mono font-bold text-primary text-xs w-36 min-w-[130px] whitespace-nowrap">
+                          {formatNumber(item.amount)}
+                        </td>
+                      )}
+
+                      {/* Giá nhập - không khung bao quanh, ô kẻ khung liền mạch */}
+                      {itemRights.columns.costPrice && (tableTab === 'tat_ca' || tableTab === 'gia_nhap') && (
+                        <td className="border border-border/70 p-0 w-32 min-w-[125px]">
+                          <FormattedNumberInput
+                            value={item.costPrice}
+                            onChange={(val) => handleCostPriceChange(idx, val)}
+                            textColorClass="text-muted-foreground"
+                            allowEmpty={true}
+                            placeholder="0"
+                            thousands
                             variant="cell"
                           />
                         </td>
@@ -1358,13 +1410,6 @@ export function DonHangFormModal({ isOpen, onClose, orderToEdit }: Props) {
                       {itemRights.columns.importTotal && (tableTab === 'tat_ca' || tableTab === 'gia_nhap') && (
                         <td className="border border-border/70 py-2 px-2.5 text-right font-mono text-muted-foreground text-xs font-medium w-32 min-w-[120px] whitespace-nowrap">
                           {formatNumber(item.importTotal)}
-                        </td>
-                      )}
-
-                      {/* TT Bán (Doanh thu) có dấu . */}
-                      {itemRights.columns.amount && (tableTab === 'tat_ca' || tableTab === 'gia_ban') && (
-                        <td className="border border-border/70 py-2 px-2.5 text-right font-mono font-bold text-primary text-xs w-36 min-w-[130px] whitespace-nowrap">
-                          {formatNumber(item.amount)}
                         </td>
                       )}
 
@@ -1403,16 +1448,24 @@ export function DonHangFormModal({ isOpen, onClose, orderToEdit }: Props) {
                       <td className="border border-border/70 py-2.5 px-2 text-right font-mono font-extrabold text-foreground whitespace-nowrap">
                         {formatNumber(totalFlowerQuantity)}
                       </td>
-                      <td colSpan={2} className="border border-border/70"></td>
-                      <td className="border border-border/70 py-2.5 px-2.5 text-right font-mono text-muted-foreground whitespace-nowrap">
-                        {formatNumber(totalCost)}
-                      </td>
-                      <td className="border border-border/70 py-2.5 px-2.5 text-right font-mono text-primary text-xs font-extrabold whitespace-nowrap">
-                        {formatNumber(itemsSubtotal)}
-                      </td>
-                      <td className={`border border-border/70 py-2.5 px-2.5 text-right font-mono font-extrabold whitespace-nowrap ${totalProfitFromItems < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                        {totalProfitFromItems > 0 ? '+' : ''}{formatNumber(totalProfitFromItems)}
-                      </td>
+                      {/* Thứ tự cột: Giá bán · TT Bán · Giá nhập · TT Nhập · Lợi nhuận (theo quyền xem) */}
+                      {itemRights.columns.unitPrice && <td className="border border-border/70"></td>}
+                      {itemRights.columns.amount && (
+                        <td className="border border-border/70 py-2.5 px-2.5 text-right font-mono text-primary text-xs font-extrabold whitespace-nowrap">
+                          {formatNumber(itemsSubtotal)}
+                        </td>
+                      )}
+                      {itemRights.columns.costPrice && <td className="border border-border/70"></td>}
+                      {itemRights.columns.importTotal && (
+                        <td className="border border-border/70 py-2.5 px-2.5 text-right font-mono text-muted-foreground whitespace-nowrap">
+                          {formatNumber(totalCost)}
+                        </td>
+                      )}
+                      {itemRights.columns.profit && (
+                        <td className={`border border-border/70 py-2.5 px-2.5 text-right font-mono font-extrabold whitespace-nowrap ${totalProfitFromItems < 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                          {totalProfitFromItems > 0 ? '+' : ''}{formatNumber(totalProfitFromItems)}
+                        </td>
+                      )}
                       <td className="border border-border/70"></td>
                     </tr>
                   )}
@@ -1616,7 +1669,7 @@ export function DonHangFormModal({ isOpen, onClose, orderToEdit }: Props) {
                     value={shippingFee}
                     onChange={setShippingFee}
                     textColorClass="text-primary"
-                    showPriceSuggestions={true}
+                    thousands
                   />
                 </div>
               </div>
@@ -1632,7 +1685,7 @@ export function DonHangFormModal({ isOpen, onClose, orderToEdit }: Props) {
                     value={discount}
                     onChange={setDiscount}
                     textColorClass="text-rose-600"
-                    showPriceSuggestions={true}
+                    thousands
                   />
                 </div>
               </div>
@@ -1685,7 +1738,6 @@ export function DonHangFormModal({ isOpen, onClose, orderToEdit }: Props) {
                     value={oldDebt}
                     onChange={setOldDebt}
                     textColorClass={oldDebt < 0 ? 'text-emerald-600 dark:text-emerald-400 font-extrabold' : 'text-amber-600 dark:text-amber-400 font-semibold'}
-                    showPriceSuggestions={true}
                   />
                 </div>
               </div>
