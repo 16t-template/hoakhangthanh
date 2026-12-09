@@ -10,6 +10,7 @@ import {
   useCashStore,
   useDebtStore,
   useDistributorStore,
+  useFixedExpenseStore,
   useEmployeeStore,
   useFlowerStore,
   useInventoryStore,
@@ -146,7 +147,8 @@ export type SyncableModule =
   | 'inventory'
   | 'employees'
   | 'dailyStock'
-  | 'permissions';
+  | 'permissions'
+  | 'fixedExpenses';
 
 /**
  * Module cần đẩy lên ngay sau lần tải về (sheet còn trống nhưng web đang có dữ liệu).
@@ -200,6 +202,9 @@ function collectSyncPayload(modules?: SyncableModule[]): Record<string, any> {
   }
   if (shouldSync('dailyStock')) {
     payload.dailyStock = useDailyStockReconcileStore.getState().records;
+  }
+  if (shouldSync('fixedExpenses')) {
+    payload.fixedExpenses = useFixedExpenseStore.getState().presets;
   }
   if (shouldSync('permissions')) {
     const ps = usePermissionStore.getState();
@@ -389,7 +394,7 @@ export async function pullFromGoogleSheets(): Promise<{ success: boolean; messag
     const res = await fetch('/api/google-sheets/pull-all', { headers: sheetsRequestHeaders() });
     const rawText = await res.text();
     const result = JSON.parse(rawText);
-    const pullSignature = `v2|${getActiveSpreadsheetId()}|${hashText(rawText)}`; // đổi "v2" khi cần buộc xử lý lại (vd. sửa id trùng)
+    const pullSignature = `v3|${getActiveSpreadsheetId()}|${hashText(rawText)}`; // đổi "v2" khi cần buộc xử lý lại (vd. sửa id trùng)
     if (!res.ok || !result.success) {
       throw new Error(result.error ? JSON.stringify(result.error) : 'Lỗi khi tải từ Google Sheets');
     }
@@ -676,6 +681,29 @@ export async function pullFromGoogleSheets(): Promise<{ success: boolean; messag
         Object.keys(local.permissions).some((k) => k !== '__default__') ||
         Object.keys(local.orderItemPermissions).some((k) => k !== '__default__');
       if (hasCustom) modulesToSeedAfterPull.push('permissions');
+    }
+
+    // --- 5d. NUT_CHI_PHI: nút chi phí cố định ở Thu chi, dùng chung mọi máy ---
+    // Cột: id, Tên nút, Số tiền, Hạng mục, Hình thức, Ghi chú, Icon
+    const nutChiPhiRows = (sheetMap['NUT_CHI_PHI'] || []).filter((r) => {
+      const c0 = String(r[0] || '').trim();
+      return c0 && c0.toLowerCase() !== 'id';
+    });
+    if (nutChiPhiRows.length > 0) {
+      const presets = nutChiPhiRows.map((r) => ({
+        id: String(r[0]).trim(),
+        name: String(r[1] || '').trim(),
+        amount: Number(String(r[2] ?? '').replace(/[^\d-]/g, '')) || 0,
+        category: String(r[3] || '').trim(),
+        paymentMethod: (String(r[4] || '').trim() || 'Tiền mặt') as any,
+        notes: String(r[5] || '').trim() || undefined,
+        icon: String(r[6] || '').trim() || undefined,
+      }));
+      useFixedExpenseStore.setState({ presets });
+      counts['nut_chi_phi'] = presets.length;
+    } else if (useFixedExpenseStore.getState().presets.length > 0) {
+      // Sheet NUT_CHI_PHI chưa có / còn trống nhưng máy này đã có nút → đẩy lên để máy khác cùng thấy
+      modulesToSeedAfterPull.push('fixedExpenses');
     }
 
     // --- 6. THU_CHI ---

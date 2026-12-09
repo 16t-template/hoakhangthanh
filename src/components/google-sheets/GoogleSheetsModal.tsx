@@ -35,6 +35,7 @@ const MODULE_SHEETS = [
   { name: 'TON_NGAY', label: 'Tồn ngày', cols: 8, color: 'bg-lime-600', desc: 'id, ngày, mã hoa, tên hoa, tồn cuối, thực nhập NCC, tồn đầu sửa tay, ghi chú' },
   { name: 'PHAN_QUYEN', label: 'Phân quyền', cols: 4, color: 'bg-red-500', desc: 'id nhân viên, tên, quyền từng module (xem/thêm/sửa/xoá), quyền cột bảng chi tiết đơn' },
   { name: 'NHAN_VIEN', label: 'Danh sách nhân sự', cols: 11, color: 'bg-indigo-500', desc: 'Mã NV, họ tên, chức vụ, phòng ban, quyền hạn, SĐT, ngày vào làm, lương...' },
+  { name: 'NUT_CHI_PHI', label: 'Nút chi phí cố định', cols: 7, color: 'bg-amber-500', desc: 'id, tên nút, số tiền, hạng mục, hình thức, ghi chú, icon — nút chi nhanh ở Thu chi, dùng chung mọi máy' },
   { name: 'LICH_SU_THAO_TAC', label: 'Lịch sử thao tác', cols: 12, color: 'bg-zinc-500', desc: 'Chỉ thêm dòng: id, thời gian, module, nhân viên, mã NV, chức vụ, thao tác, đối tượng, NPP, tóm tắt, chi tiết, dữ liệu JSON' },
 ];
 

@@ -13,6 +13,8 @@ export interface SheetSyncBody {
   employees?: any[];
   /** Tồn ngày: { 'YYYY-MM-DD': DailyStockRecord[] } */
   dailyStock?: Record<string, any[]>;
+  /** Nút chi phí cố định (Thu chi) — dùng chung mọi máy */
+  fixedExpenses?: any[];
   /** Phân quyền: quyền module & quyền bảng chi tiết đơn theo từng nhân viên */
   permissions?: {
     permissions: Record<string, Record<string, unknown>>;
@@ -329,6 +331,23 @@ export function buildSheetTables(body: SheetSyncBody): SheetTable[] {
     batchData.push({
       range: 'TON_NGAY!A2:H' + Math.max(2, rows.length + 1),
       values: rows.length > 0 ? rows : [['', '', '', '', '', '', '', '']],
+    });
+  }
+
+  // 14. NUT_CHI_PHI (7 cột A–G: id, Tên nút, Số tiền, Hạng mục, Hình thức, Ghi chú, Icon)
+  if (body.fixedExpenses) {
+    const rows = body.fixedExpenses.map((p) => [
+      p.id || '',
+      p.name || '',
+      Number(p.amount) || 0,
+      p.category || '',
+      p.paymentMethod || '',
+      p.notes || '',
+      p.icon || '',
+    ]);
+    batchData.push({
+      range: 'NUT_CHI_PHI!A2:G' + Math.max(2, rows.length + 1),
+      values: rows.length > 0 ? rows : [['', '', '', '', '', '', '']],
     });
   }
 

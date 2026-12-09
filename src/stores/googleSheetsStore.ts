@@ -15,6 +15,7 @@ import {
   useEmployeeStore,
   useSupplierOrderStore,
   useDistributorStore,
+  useFixedExpenseStore,
   useFlowerStore,
   useOrderStore,
   useSupplierStore,
@@ -232,7 +233,7 @@ let hasPendingSync = false;
 
 const ALL_MODULES: SyncableModule[] = [
   'orders', 'flowers', 'distributors', 'suppliers', 'supplierOrders',
-  'debtRecords', 'transactions', 'inventory', 'employees', 'dailyStock', 'permissions',
+  'debtRecords', 'transactions', 'inventory', 'employees', 'dailyStock', 'permissions', 'fixedExpenses',
 ];
 
 /**
@@ -407,6 +408,7 @@ function _startSubscriptions(handleStoreChange: (mod?: SyncableModule) => void) 
   useSupplierOrderStore.subscribe(() => handleStoreChange('supplierOrders'));
   useDailyStockReconcileStore.subscribe(() => handleStoreChange('dailyStock'));
   usePermissionStore.subscribe(() => handleStoreChange('permissions'));
+  useFixedExpenseStore.subscribe(() => handleStoreChange('fixedExpenses'));
   // Lịch sử thao tác chỉ lưu trên web → thay đổi lịch sử không cần đẩy lên Google Sheets
   // Lịch sử thao tác chỉ lưu trên web → thay đổi lịch sử không cần đẩy lên Google Sheets
 }

@@ -40,6 +40,7 @@ const REQUIRED_TABS = [
   'TON_NGAY',
   'NHAN_VIEN',
   'PHAN_QUYEN',
+  'NUT_CHI_PHI',
 ];
 
 export default function CaiDatPage() {
