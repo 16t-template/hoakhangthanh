@@ -144,6 +144,28 @@ export function diffTable(table: SheetTable): TableDiff | null {
     deletes.forEach((id) => next.set(id, snap.get(id)!));
     deletes = [];
   }
+
+  // Chi tiết đơn hàng: id dòng theo số thứ tự (DH-xxx-1, -2, …). Khi đơn bớt dòng, các dòng cuối cũ
+  // có thể còn kẹt trên sheet nếu máy này chưa từng tải về (dòng do máy khác thêm) → lần tải sau
+  // hiện thành dòng hoa thừa/trùng. Với mỗi đơn vừa đổi, xoá luôn các id số thứ tự lớn hơn số dòng hiện có
+  // (id không có trên sheet thì máy chủ bỏ qua).
+  if (sheet === 'CHI_TIET_DON_HANG' && upserts.length > 0) {
+    const changedOrders = new Set(upserts.map((r) => String(r[1] ?? '').trim()).filter(Boolean));
+    const countByOrder = new Map<string, number>();
+    next.forEach((r) => {
+      const code = String(r[1] ?? '').trim();
+      if (changedOrders.has(code)) countByOrder.set(code, (countByOrder.get(code) || 0) + 1);
+    });
+    const extra = new Set(deletes);
+    changedOrders.forEach((code) => {
+      const n = countByOrder.get(code) || 0;
+      for (let k = n + 1; k <= n + 40; k++) {
+        const id = `${code}-${k}`;
+        if (!next.has(id)) extra.add(id);
+      }
+    });
+    deletes = [...extra];
+  }
   return { sheet, upserts, deletes, next, skippedMassDelete };
 }
 

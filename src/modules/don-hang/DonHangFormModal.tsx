@@ -41,6 +41,23 @@ interface Props {
   orderToEdit?: Order | null;
 }
 
+/** Tìm hoa, xếp hạng: trùng khớp tên/mã > bắt đầu bằng > có chứa (tên ngắn trước) — tối đa 10 gợi ý.
+ *  Để gõ "VŨ NỮ BABY" không bị chọn nhầm sang "VŨ NỮ BABY ĐỎ". */
+function rankFlowers(flowers: Flower[], q: string): Flower[] {
+  const scored: { f: Flower; score: number; len: number }[] = [];
+  for (let i = 0; i < flowers.length; i++) {
+    const f = flowers[i];
+    const fields = [f.name, f.code, f.customName || ''].map((x) => (x || '').toLowerCase().trim());
+    let score = 0;
+    if (fields.some((x) => x === q)) score = 3;
+    else if (fields.some((x) => x && x.startsWith(q))) score = 2;
+    else if (fields.some((x) => x && x.includes(q))) score = 1;
+    if (score) scored.push({ f, score, len: (f.name || '').length });
+  }
+  scored.sort((a, b) => b.score - a.score || a.len - b.len);
+  return scored.slice(0, 10).map((x) => x.f);
+}
+
 // Component ô nhập số có tự động phân cách hàng nghìn bằng dấu chấm (.)
 // Hỗ trợ gợi ý thông minh cho giá tiền: gõ 5 -> gợi ý 5.000, 50.000, 500.000; gõ 34 -> gợi ý 34.000, 340.000, 3.400.000
 function FormattedNumberInput({
@@ -528,19 +545,7 @@ export function DonHangFormModal({ isOpen, onClose, orderToEdit }: Props) {
     if (!isQuickSearchOpen) return [];
     const q = quickSearch.toLowerCase().trim();
     if (!q) return flowers.slice(0, 10);
-    const list: Flower[] = [];
-    for (let i = 0; i < flowers.length; i++) {
-      const f = flowers[i];
-      if (
-        f.name.toLowerCase().includes(q) ||
-        f.code.toLowerCase().includes(q) ||
-        (f.customName && f.customName.toLowerCase().includes(q))
-      ) {
-        list.push(f);
-        if (list.length >= 10) break;
-      }
-    }
-    return list;
+    return rankFlowers(flowers, q);
   }, [flowers, quickSearch, isQuickSearchOpen]);
 
   // Lọc hoa cho Row Picker (Chỉ tính khi mở picker dòng, tối đa 10 gợi ý)
@@ -548,19 +553,7 @@ export function DonHangFormModal({ isOpen, onClose, orderToEdit }: Props) {
     if (activeRowIdx === null) return [];
     const q = rowPickerSearch.toLowerCase().trim();
     if (!q) return flowers.slice(0, 10);
-    const list: Flower[] = [];
-    for (let i = 0; i < flowers.length; i++) {
-      const f = flowers[i];
-      if (
-        f.name.toLowerCase().includes(q) ||
-        f.code.toLowerCase().includes(q) ||
-        (f.customName && f.customName.toLowerCase().includes(q))
-      ) {
-        list.push(f);
-        if (list.length >= 10) break;
-      }
-    }
-    return list;
+    return rankFlowers(flowers, q);
   }, [flowers, rowPickerSearch, activeRowIdx]);
 
   // Click outside listener for Quick Add Dropdown
@@ -794,6 +787,14 @@ export function DonHangFormModal({ isOpen, onClose, orderToEdit }: Props) {
 
   // Chọn hoa cho dòng cụ thể
   const handleSelectRowFlower = (index: number, fl: Flower) => {
+    // Hoa đã có ở dòng khác → không tạo dòng trùng, đưa tới dòng cũ để sửa số lượng
+    const dupIdx = items.findIndex((i, k) => k !== index && i.flowerId === fl.id);
+    if (dupIdx >= 0) {
+      toast.warning(`${fl.name} đã có ở dòng ${dupIdx + 1} — sửa số lượng ở dòng đó`);
+      setActiveRowIdx(null);
+      focusQtyOfRow(dupIdx);
+      return;
+    }
     const next = [...items];
     const current = next[index];
     const qty = current?.quantity || 0;
@@ -821,6 +822,16 @@ export function DonHangFormModal({ isOpen, onClose, orderToEdit }: Props) {
 
   // Thêm nhanh hoa từ thanh tìm kiếm nhanh
   const handleQuickAddFlower = (fl: Flower) => {
+    // Hoa đã có trong đơn → KHÔNG tạo dòng mới (tránh 1 hoa 2 dòng), nhảy tới ô số lượng của dòng đó
+    const dupIdx = items.findIndex((i) => i.flowerId === fl.id);
+    if (dupIdx >= 0) {
+      toast.info(`${fl.name} đã có ở dòng ${dupIdx + 1} — sửa số lượng ở dòng đó`);
+      setQuickSearch('');
+      setIsQuickSearchOpen(false);
+      focusQtyOfRow(dupIdx);
+      return;
+    }
+
     // Nếu có dòng trống đầu tiên chưa chọn hoa -> điền vào dòng đó
     const emptyRowIdx = items.findIndex((i) => !i.flowerId);
     if (emptyRowIdx >= 0) {
